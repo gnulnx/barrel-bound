@@ -238,8 +238,9 @@ export function createScene(canvas) {
     const dot=addMesh(aimDots,new T.CircleGeometry(.045+i*.011,14),dotMat,0,0,-1.45-i*.85)
     dot.rotation.x=-Math.PI/2
   }
-  let world=null, height=()=>0, flag, ocean, previousTime, previousMode, strikeTime=0, snap=true
+  let world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, strikeTime=0, snap=true
   const desired=V(0,0,0), look=V(0,0,0), focus=V(0,0,0)
+  const coursePoint = V(0, 0, 0), courseDirection = V(0, 0, 0)
   function clearWorld() {
     if(!world)return
     const geometries=new Set(), materials=new Set()
@@ -256,6 +257,10 @@ export function createScene(canvas) {
     previousMode=undefined
     const {tee,pin}=hole
     const path=[tee,...(hole.fairway||[]),pin]
+    const cameraPath = path
+      .map(({ x, z }) => V(x, 0, z))
+      .filter((point, i, points) => !i || point.distanceToSquared(points[i - 1]) > 0)
+    flyoverPath = new T.CatmullRomCurve3(cameraPath)
     const bounds=[...path,...(hole.water||[]),...(hole.bunkers||[]),...(hole.trees||[])]
     const xmin=Math.min(-222,...bounds.map(p=>p.x-225)), xmax=Math.max(222,...bounds.map(p=>p.x+165))
     const zmin=Math.min(...bounds.map(p=>p.z-(p.rz||0)))-175,zmax=Math.max(88,...bounds.map(p=>p.z+100))
@@ -438,7 +443,21 @@ export function createScene(canvas) {
     flag=addMesh(world,new T.PlaneGeometry(1.42,.82,12,4),new T.MeshStandardMaterial({color:'#ef633f',side:T.DoubleSide,roughness:.95}),pin.x,py+3.13,pin.z)
     flag.geometry.translate(.71,-.41,0)
   }
-  function render(ball,aim,time=0,mode='aim') {
+  function flyoverCamera(progress) {
+    // Slow down over the green and frame the hazards from the side of the fairway.
+    const along = Math.sin(progress * Math.PI / 2)
+    const descent = T.MathUtils.smoothstep(along, 0.72, 1)
+    flyoverPath.getPointAt(along, coursePoint)
+    flyoverPath.getTangentAt(along, courseDirection)
+    flyoverPath.getPointAt(Math.min(1, along + 35 / flyoverPath.getLength()), look)
+    const side = 28 - 14 * descent
+    const behind = 21 - 4 * descent
+    const x = coursePoint.x - courseDirection.x * behind - courseDirection.z * side
+    const z = coursePoint.z - courseDirection.z * behind + courseDirection.x * side
+    desired.set(x, Math.max(height(x, z), height(coursePoint.x, coursePoint.z)) + 44 - 27 * descent, z)
+    look.y = height(look.x, look.z) + 0.6
+  }
+  function render(ball, aim, time, { mode, wind, flyover }) {
     if(!world || !ball)return
     const width=canvas.clientWidth || 800,heightPx=canvas.clientHeight || 500
     if(canvas.width!==Math.floor(width*renderer.getPixelRatio()) || canvas.height!==Math.floor(heightPx*renderer.getPixelRatio()))renderer.setSize(width,heightPx,false)
@@ -461,15 +480,20 @@ export function createScene(canvas) {
     golfer.trunk.rotation.y=-swing*1.65
     golfer.trunk.rotation.z=swing*.36
     golfer.body.visible=!flight || time-strikeTime<.85
-    golferShadow.visible=golfer.body.visible;aimDots.visible=!flight
+    golferShadow.visible=golfer.body.visible;aimDots.visible=mode==='aim'
     const dist=flight?8+Math.min(y*.31,9):6.5
     desired.set(ball.x-dx*dist, h+(flight?4.1+y*.82:2.25),ball.z-dz*dist)
     look.set(ball.x+dx*(flight?7:4),h+(flight?y*.73:.32),ball.z+dz*(flight?7:4))
-    if(snap){camera.position.copy(desired);focus.copy(look);snap=false}
+    if (mode === 'flyover') flyoverCamera(flyover)
+    if(snap || mode==='flyover' || previousMode==='flyover'){camera.position.copy(desired);focus.copy(look);snap=false}
     else{camera.position.lerp(desired,1-Math.exp(-dt*(flight?4:7)));focus.lerp(look,1-Math.exp(-dt*7))}
     camera.lookAt(focus)
+    flag.rotation.y = Math.PI / 2 - wind.heading
     const verts=flag.geometry.attributes.position
-    for(let i=0;i<verts.count;i++){const x=verts.getX(i);verts.setZ(i,x*.13*Math.sin(x*5-time*4.2+verts.getY(i)*.6))}
+    for (let i = 0; i < verts.count; i++) {
+      const x = verts.getX(i)
+      verts.setZ(i, x * (0.035 + wind.mph * 0.009) * Math.sin(x * 5 - time * (2 + wind.mph * 0.36) + verts.getY(i) * 0.6))
+    }
     verts.needsUpdate=true;flag.geometry.computeVertexNormals()
     ocean.uniforms.t.value=time
     renderer.render(scene,camera)

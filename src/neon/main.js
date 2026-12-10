@@ -291,8 +291,6 @@ function releaseView() {
   seen = -1
   countBeat = ''
   messageUntil = 0
-  held.clear()
-  pointers.clear()
   audio.frame(null)
 }
 function connect() {
@@ -313,14 +311,15 @@ function connect() {
       $('connection').classList.remove('off')
       return
     }
-    const previous = state?.phase
-    state = s
     const lobby = s.phase === 'lobby'
+    const continuing = s.track === GENERATED && s.phase === 'countdown' && !$('results').hidden
+    if (view && (lobby || s.round !== state?.round)) releaseView()
+    state = s
     $('lobby').hidden = !lobby
     $('race').hidden = lobby
-    $('results').hidden = s.phase !== 'results'
+    $('results').hidden = s.phase !== 'results' && !continuing
     if (lobby) {
-      if (previous !== s.phase) releaseView()
+      clearKeys()
       lobbyUI(s)
       return
     }
@@ -358,8 +357,10 @@ function connect() {
     const beat = s.time < 0 ? String(Math.ceil(-s.time)) : s.time < 1 ? 'GO!' : ''
     if (beat !== countBeat && beat) audio.effect(beat === 'GO!' ? 'go' : 'count')
     countBeat = beat
+    $('next-course').hidden = !continuing
+    if (continuing) $('next-course').textContent = view.track.name + ' starts in ' + beat
     $('signal').textContent =
-      s.phase === 'results'
+      s.phase === 'results' || continuing
         ? ''
         : beat ||
           (me.finish !== null ? 'FINISH!' : me.lock ? 'OVERHEAT' : me.crashed ? 'WIPEOUT!' : '')
@@ -397,19 +398,17 @@ function connect() {
           return row
         }),
       )
+      $('again').hidden = s.track === GENERATED
       $('again').disabled = id !== s.host
-      $('again').textContent =
-        id === s.host
-          ? s.track === GENERATED
-            ? 'Next course ↗'
-            : 'Play again ↗'
-          : 'Waiting for host'
+      $('again').textContent = id === s.host ? 'Play again ↗' : 'Waiting for host'
     }
   }
   ws.onclose = (e) => {
     releaseView()
     id = -1
     state = null
+    clearKeys()
+    $('results').hidden = true
     $('race').hidden = true
     $('lobby').hidden = false
     $('notice').hidden = false

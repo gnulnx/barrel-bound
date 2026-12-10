@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GolfTable } from '../server/golf-table.js'
 import { blankHole, tideline, validCourse, lie } from '../src/golf/course.js'
-import { newRound, takeShot, sampleShot } from '../src/golf/round.js'
+import { newRound, nextHole, takeShot, sampleShot, windAt } from '../src/golf/round.js'
 
 test('a custom putting hole completes on both LAN scorecards, once per turn', () => {
   const table = new GolfTable()
@@ -56,4 +56,30 @@ test('center timing preserves power, while early and late strikes send the ball 
   assert.ok(early.to.z > clean.to.z && late.to.z > clean.to.z)
   assert.deepEqual(hit(.1).to, clean.to)
   assert.equal(hit(1.1), null)
+})
+
+test('LAN players share the hole wind, which changes carry and drift while leaving putts alone', () => {
+  const table = new GolfTable()
+  const course = { holes: [blankHole(1), blankHole(2)] }
+  table.course = course
+  table.start()
+  const firstWind = windAt(table.round)
+  assert.ok(firstWind.mph >= 5 && firstWind.mph <= 18)
+  assert.deepEqual(table.snapshot([true, true]).round.wind, firstWind)
+  assert.deepEqual(table.snapshot([true, false]).round.wind, firstWind)
+  table.round.stage = 'card'
+  assert.ok(nextHole(course, table.round))
+  assert.notStrictEqual(windAt(table.round), firstWind)
+
+  function land(club, heading, mph = 16) {
+    const round = newRound(course)
+    round.wind = { heading, mph }
+    return takeShot(course, round, { aim: 0, club, power: 0.5 }).to
+  }
+  const calm = land(0, 0, 0)
+  const crosswind = land(0, Math.PI / 2)
+  assert.ok(crosswind.x - calm.x > 10)
+  assert.ok(land(0, 0).z < calm.z)
+  assert.ok(land(0, Math.PI).z > calm.z)
+  assert.deepEqual(land(5, Math.PI / 2), land(5, 0, 0))
 })

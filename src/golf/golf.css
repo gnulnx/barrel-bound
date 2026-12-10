@@ -479,6 +479,17 @@ th {
     20px/1 Barlow,
     sans-serif;
 }
+#flyover {
+  margin-top: 8px;
+  padding: 5px 9px;
+  border-color: #f3d58b;
+  background: transparent;
+  color: #fff6da;
+}
+#flyover:hover:enabled {
+  background: #fff6da;
+  color: #163a2e;
+}
 #plan {
   width: min(100%, 55.72vh);
   height: auto;

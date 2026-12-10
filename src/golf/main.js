@@ -25,6 +25,7 @@ let courses = [],
   aim = 0,
   club = 0,
   flight = null,
+  flyoverStart = null,
   loadedHole = -1,
   swingState = null,
   suggestedPower = 1
@@ -96,6 +97,7 @@ function closeDialog() {
   dialogKey = ''
 }
 function dialog(key, kicker, title, content, actions) {
+  stopFlyover()
   if (modal.open && dialogKey === key) return
   dialogKey = key
   $('modalKicker').textContent = kicker
@@ -114,6 +116,7 @@ modal.oncancel = (e) => e.preventDefault()
 const para = (text) =>
   Object.assign(document.createElement('p'), { textContent: text })
 function leave(message = '') {
+  stopFlyover()
   const ws = socket
   socket = null
   if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'leave', match }))
@@ -195,12 +198,27 @@ function playingSurface() {
 }
 const hole = () => course.holes[round.hole]
 const player = () => round.players[round.active]
-const ownTurn = () =>
+const canPreview = () =>
   !flight &&
   !waitingForSettle &&
   !lock &&
   round?.stage === 'play' &&
-  (!socket || (phase === 'ready' && seat === round.active))
+  (!socket || phase === 'ready')
+const ownTurn = () =>
+  canPreview() && flyoverStart === null && (!socket || seat === round.active)
+function updateControls() {
+  const canSwing = ownTurn()
+  $('swing').disabled = !canSwing
+  for (const id of ['club', 'left', 'right']) $(id).disabled = !canSwing || Boolean(swingState)
+  const flyoverButton = $('flyover')
+  flyoverButton.disabled = !canPreview() || Boolean(swingState)
+  flyoverButton.textContent = flyoverStart === null ? 'Fly over hole' : 'End flyover'
+}
+function stopFlyover() {
+  if (flyoverStart === null) return
+  flyoverStart = null
+  updateControls()
+}
 function aimChange(degrees) {
   aim += (degrees * Math.PI) / 180
   readout()
@@ -227,7 +245,7 @@ function resetSwing(hint) {
   swingState = null
   updateSwing()
   if (hint) $('swingHint').textContent = hint
-  for (const id of ['club', 'left', 'right']) $(id).disabled = !ownTurn()
+  updateControls()
 }
 function suggestPower() {
   const { ball } = player()
@@ -239,8 +257,10 @@ function readout() {
     ((aim - bearing(player().ball, hole().pin)) * 180) / Math.PI,
   )
   $('angle').value = ((degrees + 540) % 360) - 180 + '°'
-  const wind = windAt(round.hole)
-  $('wind').textContent = wind.mph + ' mph'
+  const wind = windAt(round)
+  const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+  const direction = compass[(Math.round(wind.heading * 4 / Math.PI) + 8) % 8]
+  $('wind').textContent = wind.mph + ' mph toward ' + direction
   $('windArrow').style.transform = 'rotate(' + (wind.heading - aim) + 'rad)'
   $('club').value = club
 }
@@ -250,9 +270,11 @@ function refresh(reset = true) {
     p = player(),
     d = distance(p.ball, h.pin)
   if (loadedHole !== round.hole) {
+    stopFlyover()
     scene.setHole(h)
     loadedHole = round.hole
   }
+  if (!canPreview()) stopFlyover()
   if (reset && !flight) {
     ;({ aim, club } = setupShot(h, p.ball))
     suggestPower()
@@ -285,8 +307,7 @@ function refresh(reset = true) {
       lie(h, p.ball)
   $('lastShot').textContent = flight ? '' : round.last
   if (!ownTurn() && swingState) resetSwing()
-  $('swing').disabled = !ownTurn()
-  for (const id of ['club', 'left', 'right']) $(id).disabled = !ownTurn() || Boolean(swingState)
+  updateControls()
   drawMap($('radar'), h, flight?.shot.from || p.ball)
 }
 function showCard() {
@@ -382,7 +403,8 @@ function animate(now) {
   }
   let ball = { ...player().ball, y: 0 },
     direction = aim,
-    mode = 'aim'
+    mode = 'aim',
+    flyover = null
   if (flight) {
     const f = (now - flight.start) / flight.shot.duration
     ball = sampleShot(flight.shot, f)
@@ -392,8 +414,15 @@ function animate(now) {
       flight = null
       sync()
     }
+  } else if (flyoverStart !== null) {
+    const progress = (now - flyoverStart) / 7000
+    if (progress >= 1) stopFlyover()
+    else {
+      mode = 'flyover'
+      flyover = Math.max(0, progress)
+    }
   }
-  scene.render(ball, direction, now / 1000, mode)
+  scene.render(ball, direction, now / 1000, { mode, wind: windAt(round), flyover })
   frame = requestAnimationFrame(animate)
 }
 function send(data) {
@@ -406,7 +435,7 @@ $('help').onclick = () =>
     'SHOT CONTROLS',
     'How to play',
     para(
-      'Use Space or tap the swing button three times. Start the backswing, press again at the power you want, then press as the marker crosses the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power. Outside the timing window, the meter resets.',
+      'Choose Fly over hole to scout the fairway, hazards, and green. The wind arrow shows where the wind blows relative to your aim. Wind affects airborne shots. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power.',
     ),
     [
       [
@@ -423,7 +452,7 @@ function swing() {
   const now = performance.now()
   if (!swingState) {
     swingState = { phase: 'power', start: now }
-    for (const id of ['club', 'left', 'right']) $(id).disabled = true
+    updateControls()
     updateSwing(CENTER, 0)
     return
   }
@@ -467,6 +496,14 @@ $('club').onchange = (e) => {
 $('left').onclick = () => aimChange(-1)
 $('right').onclick = () => aimChange(1)
 $('swing').onclick = swing
+$('flyover').onclick = () => {
+  if (flyoverStart !== null) {
+    stopFlyover()
+  } else if (canPreview() && !swingState && !modal.open) {
+    flyoverStart = performance.now()
+    updateControls()
+  }
+}
 $('exitGame').onclick = () =>
   dialog(
     'exit',
@@ -489,9 +526,15 @@ $('exitGame').onclick = () =>
     ],
   )
 document.addEventListener('keydown', (e) => {
-  if (screen !== 'game' || modal.open || !ownTurn()) return
+  if (screen !== 'game' || modal.open) return
+  if (e.key === 'Escape' && flyoverStart !== null) {
+    e.preventDefault()
+    stopFlyover()
+    return
+  }
+  if (!ownTurn()) return
   const active = document.activeElement
-  if (e.code === 'Space' && !['SELECT', 'INPUT'].includes(active?.tagName)) {
+  if (e.code === 'Space' && active?.id !== 'flyover' && !['SELECT', 'INPUT'].includes(active?.tagName)) {
     e.preventDefault()
     if (!e.repeat) swing()
   } else if (e.key === 'Escape' && swingState) {

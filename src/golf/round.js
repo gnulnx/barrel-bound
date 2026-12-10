@@ -21,10 +21,16 @@ export function range(h, p, club) {
   )
 }
 // Wind is stable over a hole, so both players face the same conditions.
-export function windAt(index) {
-  const heading = ([75, -40, 143, 12, -109, 51][index % 6] * Math.PI) / 180
-  const mph = [6, 4, 9, 7, 5, 8][index % 6]
-  return { heading, mph }
+function newWind() {
+  return { heading: Math.random() * 2 * Math.PI, mph: 5 + Math.floor(Math.random() * 14) }
+}
+export function windAt(round) {
+  if (round.wind) return round.wind
+  const index = round.hole % 6
+  return {
+    heading: ([75, -40, 143, 12, -109, 51][index] * Math.PI) / 180,
+    mph: [6, 4, 9, 7, 5, 8][index],
+  }
 }
 export function setupShot(h, p) {
   const d = distance(p, h.pin)
@@ -39,6 +45,7 @@ export function newRound(course, count = 1) {
     turn: 0,
     stage: 'play',
     last: '',
+    wind: newWind(),
     players: Array.from({ length: count }, () => ({
       ball: { ...course.holes[0].tee },
       strokes: 0,
@@ -88,8 +95,8 @@ export function takeShot(course, r, input) {
     x: from.x + Math.sin(direction) * length,
     z: from.z - Math.cos(direction) * length,
   }
-  const wind = windAt(r.hole),
-    drift = length * clubs[club].loft * wind.mph * 0.014
+  const wind = windAt(r),
+    drift = length * clubs[club].loft * wind.mph * 0.032
   to.x += Math.sin(wind.heading) * drift
   to.z -= Math.cos(wind.heading) * drift
   const s = {
@@ -163,6 +170,7 @@ export function nextHole(c, r) {
   r.active = 0
   r.stage = 'play'
   r.last = ''
+  r.wind = newWind()
   for (const p of r.players)
     Object.assign(p, {
       ball: { ...c.holes[r.hole].tee },

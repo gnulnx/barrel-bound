@@ -81,6 +81,7 @@ class Peer extends EventEmitter {
   readyState = 1
   bufferedAmount = 0
   send(raw) {
+    this.previous = this.last
     this.last = JSON.parse(raw)
   }
   message(m) {
@@ -172,7 +173,7 @@ test('the short and turbo lines catch two different downhill faces of the same o
   assert.equal(long.grade, 'clean')
 })
 
-test('a seed and run number reproduce a course, and only the host can advance the series', () => {
+test('a seed reproduces a series that advances every rider automatically', () => {
   const room = new NeonRoom(),
     host = new Peer(),
     guest = new Peer()
@@ -184,17 +185,25 @@ test('a seed and run number reproduce a course, and only the host can advance th
   guest.message({ type: 'ready', ready: true })
   host.message({ type: 'ready', ready: true })
   host.message({ type: 'start' })
-  const first = room.course
-  assert.deepEqual(first, generateTrack('midnight', 1))
-  assert.equal(guest.last.seed, 'midnight')
-  assert.equal(guest.last.round, 1)
-  for (let i = 0; i < 6000 && room.phase !== 'results'; i++) room.tick(0.05)
-  assert.equal(room.phase, 'results')
-  guest.message({ type: 'again' })
-  assert.equal(room.round, 1)
-  host.message({ type: 'again' })
-  assert.equal(guest.last.round, 2)
-  assert.notDeepEqual(first.segments, generateTrack('midnight', 2).segments)
+  for (let round = 1; round <= 3; round++) {
+    assert.deepEqual(room.course, generateTrack('midnight', round))
+    assert.equal(guest.last.seed, 'midnight')
+    assert.equal(guest.last.round, round)
+    assert.equal(guest.last.phase, 'countdown')
+    assert.equal(guest.last.time, -3)
+    assert.equal(guest.last.deadline, null)
+    assert.ok(guest.last.bikes.every((bike) => bike.lap === 1 && bike.finish === null))
+    const finished = room.course
+    for (let i = 0; i < 6000 && room.round === round; i++) room.tick(0.05)
+    for (const peer of [host, guest]) {
+      assert.equal(peer.previous.phase, 'results')
+      assert.equal(peer.previous.round, round)
+      assert.ok(peer.previous.bikes.some((bike) => bike.finish !== null))
+      assert.equal(peer.last.phase, 'countdown')
+      assert.equal(peer.last.round, round + 1)
+    }
+    assert.notDeepEqual(finished.segments, room.course.segments)
+  }
 })
 
 test('generated obstacle blocks leave room to land and stay inside the lap', () => {

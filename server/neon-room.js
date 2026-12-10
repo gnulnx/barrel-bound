@@ -15,15 +15,22 @@ export class NeonRoom {
   reset() {
     this.phase = 'lobby'
     this.time = 0
+    this.bikes = []
+    this.resetRaceState()
+    for (const seat of this.seats) if (seat) seat.ready = false
+  }
+  resetRaceState() {
     this.acc = 0
     this.ticks = 0
-    this.bikes = []
     this.deadline = null
-    for (const seat of this.seats)
-      if (seat) {
-        seat.ready = false
-        seat.keys = {}
-      }
+    for (const seat of this.seats) if (seat) seat.keys = {}
+  }
+  startRace() {
+    this.resetRaceState()
+    this.course = this.track === GENERATED ? generateTrack(this.seed, this.round) : TRACKS[this.track]
+    this.phase = 'countdown'
+    this.time = -3
+    this.bikes = this.roster().map((r) => newBike(r.id, r.color))
   }
   roster() {
     const colors = COLORS.filter((c) => !this.seats.some((s) => s?.color === c))
@@ -95,14 +102,9 @@ export class NeonRoom {
             seat.color = m.color
         } else if (m.type === 'ready') seat.ready = !!m.ready
         else if (m.type === 'start' && id === this.host && this.seats.every((s) => !s || s.ready)) {
-          this.course =
-            this.track === GENERATED ? generateTrack(this.seed, this.round) : TRACKS[this.track]
-          this.phase = 'countdown'
-          this.time = -3
-          this.bikes = this.roster().map((r) => newBike(r.id, r.color))
+          this.startRace()
         } else return
       } else if (this.phase === 'results' && id === this.host && m.type === 'again') {
-        if (this.track === GENERATED) this.round++
         this.reset()
       } else if (['race', 'countdown'].includes(this.phase) && m.type === 'keys') {
         seat.keys = { gas: !!m.gas, nose: !!m.nose, back: !!m.back, turbo: !!m.turbo }
@@ -153,6 +155,11 @@ export class NeonRoom {
         ) {
           this.phase = 'results'
           this.broadcast()
+          if (this.track === GENERATED) {
+            this.round++
+            this.startRace()
+            this.broadcast()
+          }
           break
         }
       }
