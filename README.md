@@ -1,21 +1,46 @@
-# Barrel Bound
+# Canopy Arcade
 
-A six-stage Three.js arcade climb. Play solo, share a keyboard, or play on two computers over your home network.
+Choose from four cabinets: Barrel Bound, a six-stage 3D platformer, Lumen Drift, an isometric hopper across five orbital relay stations, Tideline Links, a 3D golf game with LAN stroke play and a course builder, and Neon Excite, a four-rider motocross racer.
 
 ![Two explorers climbing Lantern Falls](docs/gameplay.png)
 
 ## Run locally
 
-Use Node.js 20.19+ or 22.12+ and a browser with WebGL 2.
+Use Node.js 20.19+ or 22.12+. Barrel Bound, Tideline Links, and Neon Excite use WebGL 2. Lumen Drift uses Canvas 2D.
 
 ```sh
-npm ci
-npm start
+npm install && npm run build && npm start
 ```
 
-The host builds the game and serves it on port 4175. Open **[the title screen](http://127.0.0.1:4175/)** on the host computer. **Play Solo** starts a fresh one-player run, and **Share Keyboard** starts two climbers on this computer. All fonts and art are served locally, and the browser synthesizes the music and sound effects.
+Open the [arcade floor](http://127.0.0.1:3000/) and select a cabinet. All four games also work at the network address printed by the host. Barrel Bound and Lumen Drift keep their high scores and sound preferences in the browser. The host serves the fonts and art locally.
 
-## Two computers on the same network
+If the host is already running, `npm start` prints its title screen and LAN links and exits.
+
+## Neon Excite
+
+Open **Neon Excite** on the arcade floor. Friends on the same Wi-Fi can open the host’s printed race link on port 3000. The first rider hosts the grid. Choose a nickname and bike color, then click **Ready**. The host picks a circuit and clicks **Start race** once every human rider is ready. Select **Seeded Series** to generate a two-lap course. Enter a seed to share its sequence. The same seed and run number reproduce the course, and **Next course** advances the series. AI fills vacant seats and takes over any rider who disconnects. If the host leaves, the next connected rider becomes host.
+
+Race two laps. Use **W/S or Up/Down** to change lanes, **D or Right** to accelerate on the ground and pitch down in flight, and **A or Left** to wheelie on the ground and pitch up in flight. Release both pitch controls to hold your angle. Touch controls appear on touchscreens. Hold **Space or Shift** for turbo. A cyan chevron removes 45 heat. An overheated engine cuts out for 2.5 seconds.
+
+Sunset Circuit opens with a tabletop and a long downhill landing. On Ion Causeway and Voltage Divide, climb one mound and aim for the blue-edged back of the next. The two-distance jump has a near landing for throttle speed and a farther one for turbo. Land within 22° of the slope for a speed burst. Beyond 45°, a wipeout costs 1.5 seconds. Wheelies carry speed over mud and oil and add lift at takeoff. Riders have 45 seconds to finish after the winner crosses the line. The results show both lap splits and total time. The host can choose **Play again** to reopen the grid.
+
+The server advances the simulation at 60 fixed steps per second and broadcasts at 20 Hz. Course layouts and dimensions live in `src/neon/tracks.js`. Three.js geometry, Canvas artwork, and Web Audio synthesis provide all race graphics and sound.
+
+## Lumen Drift
+
+Pilot the moon-moth courier across five stations. Land on every relay to light it, then return to the gold dock. Consecutive charging landings build a score multiplier. Four charging landings fill a pulse that lights adjacent relays, clears meteors and briefly stuns patrol drones. Red rings warn of meteor impacts. Violet gates take you to their twin, and split relays need two charges.
+
+Hop with WASD or the arrow keys. A or Left hops upper left, W or Up hops upper right, S or Down hops lower left, and D or Right hops lower right. Space fires a pulse and Esc pauses. Touch players can tap neighboring tiles or use the four diagonal buttons. A lost suit returns you to the dock with your lit relays intact.
+
+### Fly together over Wi-Fi
+
+Run `npm start` on one computer. Open Lumen Drift and select **Fly together · LAN**. Send **Copy invite** to the second player, or open the printed **Lumen Drift: fly together** address on both computers. When both couriers are seated, either player can select **Launch together**.
+
+P1 wears orange and P2 wears blue. Each keyboard or touchscreen controls its own courier. Both players share relays, score and pulse energy. Edge guards catch accidental hops into space. A meteor or drone sends the affected courier back to the dock with unlimited recoveries. Either courier can dock to finish the sector. Co-op records are separate from solo records.
+
+Either player can pause and resume. A dropped connection pauses the board and reserves the seat for two minutes. Reload the same tab to reclaim it. **Leave co-op** ends the flight for both players. A separate two-seat Lumen room runs alongside the Barrel Bound cabinets on the same host and port.
+
+## Barrel Bound on two computers
 
 Run **one** host with `npm start` (or `npm run lan`). Leave that terminal running. Open the network address printed by that host on both computers; starting a host on each computer creates separate games. Under **Two computers · LAN**, choose the same mode on each screen. The first player chooses the starting stage. Copy the cabinet link from the waiting screen and open it on the other computer to join the matching mode.
 
@@ -26,7 +51,7 @@ On either computer, use the arrow keys and Space, or WASD and F. Esc or P pauses
 
 A disconnect pauses the game and reserves that seat for two minutes. Reloading the same tab reconnects to the same paused run; resume when both players are back. Progress lives in the running host, so restarting the host ends the match. Either player can choose **End Game** to release both seats and return both browsers to the main menu. Finishing a match releases the seats immediately and leaves the final score on each screen. Selecting a mode for a new game starts with fresh lives, scores, hazards and checkpoints. To play alone again, choose **Play Solo**. In a local game, use **Esc → Main Menu → Play Solo**.
 
-If one screen keeps waiting, check that both computers opened the same host address and selected the same LAN mode. Allow the host through your computer's firewall for your home network. The default port is 4175; set `BARREL_PORT` to choose another. Keep LAN hosting on your trusted home network.
+If one screen keeps waiting, check that both computers opened the same host address and selected the same LAN mode. Allow the host through your computer's firewall for your home network. The default port is 3000; set `BARREL_PORT` to choose another. Keep LAN hosting on your trusted home network.
 
 ## Controls
 
@@ -73,6 +98,16 @@ GitHub Actions runs the Node tests and production build on Node 20, 22 and 24, p
 <details>
 <summary>Artwork and generation prompts</summary>
 
+**Lumen Drift cabinet and environment** — Created with the built-in ImageGen tool and converted to WebP.
+
+**[Cabinet painting](public/art/lumen-drift.webp)**
+
+Original widescreen illustrated arcade cabinet cover art for Lumen Drift. A small ivory enamel moon-moth courier robot with two long tapered mint-glowing antenna fins, a black glass oval visor with two turquoise square eyes, short articulated boots and a flowing persimmon-orange scarf, caught in a joyous leap between stepped floating isometric hex-metal islands with golden edges and illuminated mint diamond tile insets. Behind it, an enormous blush-apricot ringed planet, dusky indigo and lavender space, staggered floating basalt mesas, distant starlight and sweeping copper orbital paths. Beautiful retrofuturist 1980s Japanese sci-fi paperback gouache illustration with fine printed grain, clear silhouette, adventurous sunset lighting, painterly depth, rich ultramarine shadows. The hero is large, centered slightly right and completely visible with scarf and antennae. Strong foreground platform facets, high drama. Wide landscape 3:2 composition suitable for a game poster. Full bleed illustration only. No typography, no existing game characters, no words, no logos, no borders.
+
+**[Relay sky](public/art/relay-skies.webp)**
+
+Original panoramic game-environment matte painting for a side-on view over an alien cloud ocean at dusk. Wide landscape 2:1 composition. Far upper right a pale apricot ringed planet in a muted blue-violet indigo sky. Low distant flat-topped floating basalt mesas, small ivory weather towers and hanging waterfalls along the far left and far right frame, soft layers of mauve and peach cloud banks across the bottom quarter. Minute sparse stars and a few distant motes. Empty calm open lavender sky through the center and midground where a separate board will be rendered. Nostalgic 1980s science fiction paperback gouache, carefully painted print texture, gentle atmospheric depth, soft cinematic light. Full bleed background plate. No foreground objects, hero, character, game tiles, control panels, writing or borders.
+
 The built-in ImageGen tool created the title art and scenic backdrops. Each stage thumbnail is a crop of its title art. The playable 3D characters, platforms and props are generated from geometry in the game.
 
 **[Jungle Ruins title art](public/art/jungle.webp)**
@@ -113,3 +148,13 @@ Use case: stylized-concept. Premium panoramic 2.6:1 wide landscape background pa
 
 </details>
 
+
+## Tideline Links
+
+The third cabinet is a 3D coastal golf game. Run `npm start`, open the printed arcade address, and choose **Tideline Links**. The included Coastal Six has two par threes, two par fours, and two par fives.
+
+Choose a club and aim, then press **Space** or tap the swing button three times. Start the backswing, set power, and strike as the needle crosses the green line. The gold tick marks suggested power. Early strikes pull left and late strikes push right. Check the wind arrow before an airborne shot. Water or an out-of-bounds shot adds one penalty stroke and returns the ball to its previous lie. Each hole has a 12-stroke pickup limit.
+
+For LAN stroke play, the first player selects a course and **Two-player LAN**. Open the displayed invite on another device on the same network. Players alternate shots until both finish the hole. Player 1 advances the scorecard. The host provides the selected course to both devices, including custom designs.
+
+Open **Course builder** to edit a copy of the selected course or start a new one. Add up to 18 holes, set their pars, then click the plan to position tees, pins, fairway bends, ponds, bunkers, and trees. Save the course to this browser's clubhouse. Export and import JSON files to move designs between browsers or keep backups.

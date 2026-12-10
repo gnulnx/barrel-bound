@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#181a25" />
+    <meta
+      name="description"
+      content="Pilot a moon-moth courier across five floating relay stations in Lumen Drift."
+    />
+    <title>Lumen Drift · Canopy Arcade</title>
+    <link rel="stylesheet" href="/src/arcade.css" />
+    <link rel="stylesheet" href="/src/lumen/drift.css" />
+  </head>
+  <body class="drift">
+    <header class="arc-header">
+      <a class="wordmark" href="/"
+        ><i class="brand-glyph" aria-hidden="true">✳</i> CANOPY<span>ARCADE</span></a
+      ><a class="back-link" href="/">← All games</a>
+    </header>
+    <main class="deck">
+      <div class="deck-heading">
+        <div>
+          <p class="eyeline">ISOMETRIC HOPPER</p>
+          <h1>LUMEN <em>DRIFT</em></h1>
+        </div>
+        <button id="drift-sound" class="outline-btn">Sound on</button>
+      </div>
+      <div class="console" id="drift-console">
+        <div class="status-bar">
+          <div><small>SCORE</small><strong id="drift-score">000000</strong></div>
+          <div><small id="best-label">BEST</small><strong id="drift-best">000000</strong></div>
+          <div><small id="crew-label">SUITS</small><strong id="drift-lives">◆ ◆ ◆</strong></div>
+          <button class="outline-btn" id="drift-pause" disabled>Pause</button>
+          <button class="outline-btn" id="drift-fullscreen" aria-controls="drift-console">Full screen</button>
+        </div>
+        <div class="flight">
+          <div class="space-window" id="space-window">
+            <div class="sky" aria-hidden="true"></div>
+            <canvas
+              id="relay-deck"
+              tabindex="0"
+              aria-label="Relay board. Hop diagonally with W, A, S, D or the arrow keys. You can also tap adjacent tiles."
+            ></canvas>
+            <span class="flight-callout" id="flight-callout" aria-live="polite"></span>
+          </div>
+          <section class="instruments" aria-label="Flight controls">
+            <p class="eyeline" id="sector-number"></p>
+            <h2 id="sector-name"></h2>
+            <div class="relays"><span>RELAYS LIT</span><strong id="relay-count"></strong></div>
+            <progress id="relay-meter" aria-label="Relays lit"></progress>
+            <div class="mission">
+              <h3 id="flight-status"></h3>
+              <p id="flight-hint"></p>
+            </div>
+            <button class="launch" id="flight-action"></button>
+            <div class="lan-controls">
+              <button class="outline-btn" id="fly-together">Fly together · LAN</button>
+              <div id="invite-panel" hidden>
+                <label for="lumen-invite">Partner’s invite link</label>
+                <input id="lumen-invite" type="url" readonly />
+                <button class="outline-btn" id="copy-invite">Copy invite</button>
+              </div>
+              <button class="outline-btn" id="leave-flight" hidden>Leave co-op</button>
+              <p id="lan-message" role="status"></p>
+            </div>
+            <div class="pilot-controls">
+              <div class="dir-grid" aria-label="Hop controls">
+                <button data-hop="nw" aria-label="Hop upper left">↖ <small>A / ←</small></button
+                ><button data-hop="ne" aria-label="Hop upper right">↗ <small>W / ↑</small></button>
+                <button data-hop="sw" aria-label="Hop lower left">↙ <small>S / ↓</small></button
+                ><button data-hop="se" aria-label="Hop lower right">↘ <small>D / →</small></button>
+              </div>
+              <button class="pulse" id="pulse" disabled>
+                <span>✳ Pulse</span><span id="pulse-charge"></span>
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="manual">
+        Hop with <b>WASD</b> or <b>arrow keys</b>. On touchscreens, tap a neighboring relay. Charge
+        a pulse with four fresh landings. <b>Space</b> lights neighboring relays and clears incoming
+        hazards. <b>P</b> pauses. <b>Esc</b> leaves full screen or pauses in windowed play.
+      </p>
+    </main>
+    <script type="module" src="/src/lumen/main.js"></script>
+  </body>
+</html>

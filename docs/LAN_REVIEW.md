@@ -32,6 +32,6 @@ The browser check moves a simulated player to a bell or applies a hit through th
 
 ## Running the reviewed game
 
-Use one `npm start` process and its printed network address on both computers. Development or test hosts on other ports have independent matches. The static preview alone does not host a LAN match; the development proxy expects the regular host on port 4175.
+Use one `npm start` process and its printed network address on both computers. Development or test hosts on other ports have independent matches. The static preview alone does not host a LAN match; the development proxy expects the regular host on port 3000.
 
 Match state is held in host memory. Closing the host ends its matches. Reloading a tab within two minutes reclaims its seat; closing the tab for longer releases the match. Each LAN mode currently has one two-player cabinet rather than multiple named rooms.

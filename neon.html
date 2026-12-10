@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141519" />
+    <title>Neon Excite · Canopy Arcade</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/neon/neon.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell">
+        <a class="home" href="/"><b aria-hidden="true">✳</b> CANOPY <i>ARCADE</i></a>
+        <div class="utilities">
+          <span id="connection" role="status">Connecting</span
+          ><button id="sound" aria-label="Mute audio" title="Mute audio"></button>
+        </div>
+      </div>
+    </header>
+    <main id="lobby" class="shell">
+      <div class="crumb"><a href="/">Arcade floor</a><span>/</span>Neon Excite</div>
+      <section class="hero">
+        <canvas data-poster aria-hidden="true"></canvas>
+        <div class="hero-type">
+          <div class="kicker"><i></i> LAN MOTOCROSS</div>
+          <h1>NEON<br /><em>EXCITE</em></h1>
+          <div class="hero-spec">
+            <span>4 RIDERS</span><b>×</b><span>2 LAPS</span><b>×</b><span>5 CIRCUITS</span>
+          </div>
+        </div>
+      </section>
+      <div class="paddock">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Race setup</h2>
+            <span class="mini" id="role">CONNECTING</span>
+          </div>
+          <div class="profile">
+            <label class="label" for="nick"
+              >Rider name<input id="nick" maxlength="16" autocomplete="off" value="Rider 1"
+            /></label>
+            <fieldset>
+              <legend class="label">Bike color</legend>
+              <div id="colors"></div>
+            </fieldset>
+          </div>
+          <div class="row">
+            <span class="label">Select circuit</span><span class="hint" id="track-hint"></span>
+          </div>
+          <div id="tracks"></div>
+          <div id="seed-settings" hidden>
+            <label class="label" for="course-seed"
+              >Course seed
+              <input id="course-seed" maxlength="24" autocomplete="off" spellcheck="false" />
+            </label>
+            <span class="mini" id="seed-round"></span>
+          </div>
+          <div class="actions">
+            <button id="ready">Ready</button
+            ><button id="start" disabled>Start race <span>↗</span></button>
+          </div>
+        </section>
+        <section class="panel grid-panel">
+          <div class="panel-head">
+            <h2>Starting grid</h2>
+            <span class="mini" id="count">0 / 4 HUMAN</span>
+          </div>
+          <div id="roster"></div>
+          <div class="network">
+            <span class="lan-icon" aria-hidden="true">⌁</span>
+            <div><span class="label">Join on the same Wi-Fi</span><a id="invite"></a></div>
+            <button id="copy" aria-label="Copy race link" title="Copy race link">⧉</button>
+          </div>
+        </section>
+      </div>
+      <details>
+        <summary>Rider controls <span>＋</span></summary>
+        <div class="manual">
+          <p>
+            <kbd>→ / D</kbd> Throttle up to the lip. In flight, tap to dip the nose toward the
+            blue-edged landing face, then release to hold that angle.
+          </p>
+          <p>
+            <kbd>← / A</kbd> Wheelie through slicks or pitch up in flight. Match the landing slope
+            within 22° for a boost.
+          </p>
+          <p><kbd>↑ ↓ / W S</kbd> Change lane. Cyan chevrons cool the engine by 45.</p>
+          <p><kbd>Space / Shift</kbd> Turbo. A full heat bar cuts the engine for 2.5 seconds.</p>
+        </div>
+      </details>
+      <div class="notice" id="notice" role="status" hidden>
+        <span></span><button id="retry">Rejoin grid</button>
+      </div>
+    </main>
+    <main id="race" hidden>
+      <canvas id="scene" aria-label="Live motocross race"></canvas>
+      <div class="race-top">
+        <div class="race-label"><b id="race-name"></b><span id="lap"></span></div>
+        <div id="progress"></div>
+        <div class="race-label right"><b id="place"></b><span id="timer"></span></div>
+      </div>
+      <div id="signal" role="status"></div>
+      <div id="event"></div>
+      <div class="dash">
+        <div>
+          <span class="label">Speed</span>
+          <div><b id="speed">0</b> <small>KM/H</small></div>
+        </div>
+        <div class="engine">
+          <span class="label" id="heat-label">Engine heat</span>
+          <div class="meter"><i id="heat"></i></div>
+        </div>
+      </div>
+      <div class="touch">
+        <div>
+          <button data-key="up" aria-label="Lane up">▲</button
+          ><button data-key="down" aria-label="Lane down">▼</button>
+        </div>
+        <div>
+          <button data-key="back">Lean ↑</button><button data-key="gas">Gas / ↓</button
+          ><button data-key="turbo">Turbo</button>
+        </div>
+      </div>
+      <section id="results" hidden class="panel">
+        <div class="kicker"><i></i> FINISH LINE</div>
+        <h2>Race results</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Pos</th>
+              <th>Rider</th>
+              <th>Lap 1</th>
+              <th>Lap 2</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="again">Play again ↗</button>
+      </section>
+    </main>
+    <script type="module" src="/src/neon/main.js"></script>
+  </body>
+</html>

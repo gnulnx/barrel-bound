@@ -1,28 +1,31 @@
-import { createServer } from 'node:http'
+import { execSync } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer, get } from 'node:http'
+import { isIPv4 } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { resolve, extname, sep } from 'node:path'
+import express from 'express'
+import { NeonRoom } from './neon-room.js'
+import { resolve } from 'node:path'
+import { json } from 'node:stream/consumers'
 import { fileURLToPath } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
+import { GolfTable } from './golf-table.js'
+import { validCourse } from '../src/golf/course.js'
+import { DriftTable } from './drift-table.js'
 import { createCabinet } from './cabinet.js'
 import { levels } from '../src/levels.js'
 import { STEP } from '../src/game.js'
 import { INPUT_TIMEOUT_MS, PROTOCOL_VERSION } from '../src/protocol.js'
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
-const types = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript',
-  '.css': 'text/css',
-  '.webp': 'image/webp',
-  '.woff2': 'font/woff2',
-  '.woff': 'font/woff',
+function configuredPort() {
+  return Number(process.env.BARREL_PORT || 3000)
 }
 
 // The same host is used by npm start and real-socket regression tests.
 export function createArcadeHost({
-  port = Number(process.env.BARREL_PORT || 4175),
+  port = configuredPort(),
   hostname = '0.0.0.0',
   reconnectMs = 120000,
   inputTimeoutMs = INPUT_TIMEOUT_MS,
@@ -35,39 +38,30 @@ export function createArcadeHost({
     addresses.find((a) => /^(en0|wlan0|eth0)$/.test(a.name))?.ip ?? addresses[0]?.ip ?? '127.0.0.1'
   function info() {
     const base = 'http://' + lanAddress + ':' + (server.address()?.port ?? port) + '/'
-    return { invite: base + '?lan=1', coopInvite: base + '?lan=coop' }
+    return {
+      invite: base + '?lan=1',
+      coopInvite: base + '?lan=coop',
+      lumenInvite: base + 'lumen.html?lan=coop',
+      golfInvite: base + 'golf.html?lan=1',
+      neonInvite: base + 'neon.html',
+    }
   }
-  const server = createServer(async (req, res) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405).end()
-      return
-    }
-    try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
-      if (pathname === '/arcade/info') {
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-        res.end(req.method === 'HEAD' ? undefined : JSON.stringify(info()))
-        return
-      }
-      const path = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname))
-      if (!path.startsWith(resolve(root) + sep)) {
-        res.writeHead(404).end()
-        return
-      }
-      const file = await readFile(path)
-      res.writeHead(200, {
-        'Content-Type': types[extname(path)] ?? 'application/octet-stream',
-        'Cache-Control': pathname.startsWith('/assets/')
-          ? 'public, max-age=31536000, immutable'
-          : 'no-cache',
-      })
-      res.end(req.method === 'HEAD' ? undefined : file)
-    } catch {
-      res.writeHead(404).end()
-    }
-  })
-  const sockets = new WebSocketServer({ server, path: '/arcade/socket', maxPayload: 1024 })
-  const cabinets = { turns: createCabinet('turns'), coop: createCabinet('coop') }
+  const app = express()
+  app.disable('x-powered-by')
+  app.get('/arcade/info', (_req, res) => res.set('Cache-Control', 'no-store').json(info()))
+  app.use(express.static(root, { setHeaders(res, path) {
+    res.set('Cache-Control', path.startsWith(resolve(root, 'assets') + '/') ? 'public, max-age=31536000, immutable' : 'no-cache')
+  } }))
+  app.use((req, res) => res.status(['GET', 'HEAD'].includes(req.method) ? 404 : 405).end())
+  const server = createServer(app)
+  const neon = new NeonRoom()
+  const sockets = new WebSocketServer({ server, path: '/arcade/socket', maxPayload: 256 * 1024 })
+  const cabinets = {
+    golf: createCabinet('golf', new GolfTable()),
+    turns: createCabinet('turns'),
+    coop: createCabinet('coop'),
+    lumen: createCabinet('lumen', new DriftTable()),
+  }
   sockets.on('connection', (socket, request) => {
     socket.on('error', () => socket.terminate())
     // A browser on another site cannot silently take a seat at the cabinet.
@@ -85,10 +79,17 @@ export function createArcadeHost({
         return
       }
     }
-    const mode =
-      new URL(request.url, 'http://localhost').searchParams.get('mode') === 'coop'
-        ? 'coop'
-        : 'turns'
+    const mode = new URL(request.url, 'http://localhost').searchParams.get('mode') || 'turns'
+    if (mode === 'neon') {
+      socket.alive = true
+      socket.on('pong', () => { socket.alive = true })
+      neon.join(socket)
+      return
+    }
+    if (!Object.hasOwn(cabinets, mode)) {
+      socket.close(1008, 'Unknown cabinet')
+      return
+    }
     const { table, seats, online, broadcast, end } = cabinets[mode]
     let seatId = -1
     socket.alive = true
@@ -99,6 +100,7 @@ export function createArcadeHost({
       if (seatId < 0) socket.close(1008, 'Join timed out')
     }, 10000)
     socket.on('message', (buffer) => {
+      if (buffer.length > 1024 && (mode !== 'golf' || seatId >= 0)) return socket.close(1009)
       let msg
       try {
         msg = JSON.parse(buffer)
@@ -108,7 +110,7 @@ export function createArcadeHost({
       if (!msg || typeof msg !== 'object') return
       if (seatId === -1) {
         if (msg.type !== 'join') return
-        if (msg.protocol !== PROTOCOL_VERSION) {
+        if (msg.protocol !== PROTOCOL_VERSION || (mode === 'lumen') !== (msg.game === 'lumen') || (mode === 'golf') !== (msg.game === 'golf')) {
           socket.send(JSON.stringify({ type: 'ended', reason: 'updated' }))
           socket.close(1000, 'Reload the game')
           return
@@ -131,8 +133,13 @@ export function createArcadeHost({
           socket.close(1000)
           return
         }
-        if (seats.every((s) => s === null))
+        if (seats.every((s) => s === null)) {
           table.reset(Number.isInteger(msg.stage) && levels[msg.stage] ? msg.stage : 0)
+          if (mode === 'golf' && msg.course) {
+            if (!validCourse(msg.course)) return socket.close(1008, 'Invalid course')
+            table.course = msg.course
+          }
+        }
         const seat = seats[i] ?? { token: randomUUID() }
         if (seat.socket) {
           table.pause()
@@ -152,7 +159,8 @@ export function createArcadeHost({
             token: seat.token,
             match: table.match,
             mode,
-            invite: mode === 'coop' ? info().coopInvite : info().invite,
+            course: mode === 'golf' ? table.course : undefined,
+            invite: info()[{ turns: 'invite', coop: 'coopInvite', lumen: 'lumenInvite', golf: 'golfInvite' }[mode]],
           }),
         )
         if (online().every(Boolean) && table.phase === 'waiting') table.start()
@@ -199,10 +207,15 @@ export function createArcadeHost({
     const now = performance.now(),
       elapsed = Math.min(0.12, (now - previous) / 1000)
     previous = now
+    neon.tick(elapsed)
     for (const cabinet of Object.values(cabinets)) {
       const { table, seats } = cabinet
+      if (table.mode === 'golf') {
+        if (table.settle(now)) cabinet.broadcast()
+        continue
+      }
       if (table.phase === 'playing') {
-        const needed = table.mode === 'coop' ? [0, 1] : [table.active]
+        const needed = table.mode === 'turns' ? [table.active] : [0, 1]
         if (needed.some((i) => now - seats[i].lastInputAt > inputTimeoutMs)) {
           table.pause()
           table.notice = 'Controls disconnected. Check both computers before resuming.'
@@ -225,13 +238,9 @@ export function createArcadeHost({
     }
   }, 10)
   async function listen() {
-    await new Promise((ready, reject) => {
-      server.once('error', reject)
-      server.listen(port, hostname, () => {
-        server.removeListener('error', reject)
-        ready()
-      })
-    })
+    server.listen(port, hostname)
+    // ws forwards HTTP listen and error events to the WebSocket server.
+    await once(sockets, 'listening')
     return 'http://127.0.0.1:' + server.address().port
   }
   async function close() {
@@ -252,21 +261,93 @@ export function createArcadeHost({
   return { server, sockets, cabinets, listen, close, info }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const host = createArcadeHost()
+async function probePort(port) {
+  try {
+    const response = await new Promise((resolve, reject) => {
+      const url = `http://127.0.0.1:${port}/arcade/info`
+      get(url, { signal: AbortSignal.timeout(5000) }, resolve).once('error', reject)
+    })
+    if (response.statusCode === 200) {
+      const { invite, coopInvite, lumenInvite, golfInvite, neonInvite } = await json(response)
+      const ip = new URL(invite).hostname
+      const base = `http://${ip}:${port}/`
+      if (isIPv4(ip) && invite === base + '?lan=1' && coopInvite === base + '?lan=coop') {
+        return {
+          occupied: true,
+          links: {
+            invite,
+            coopInvite,
+            neonInvite: neonInvite === base + 'neon.html' ? neonInvite : null,
+            golfInvite: golfInvite === base + 'golf.html?lan=1' ? golfInvite : null,
+            lumenInvite: lumenInvite === base + 'lumen.html?lan=coop' ? lumenInvite : null,
+          },
+        }
+      }
+    } else {
+      response.destroy()
+    }
+  } catch (error) {
+    if (error.code === 'ECONNREFUSED') return { occupied: false }
+  }
+  return { occupied: true }
+}
+
+function printLinks(url, { invite, coopInvite, lumenInvite, golfInvite, neonInvite }) {
+  console.log('Canopy Arcade  ' + url + '/')
+  console.log('Arcade on your network  ' + new URL('/', invite).href)
+  if (neonInvite) console.log('NEON EXCITE LAN grid  ' + neonInvite)
+  console.log('Two computers: climb together  ' + coopInvite)
+  console.log('Two computers: take turns  ' + invite)
+  if (golfInvite) console.log('Tideline Links: play a LAN round  ' + golfInvite)
+  else console.log('Restart the running host to enable Tideline Links golf.')
+  if (lumenInvite) console.log('Lumen Drift: fly together  ' + lumenInvite)
+  else console.log('Restart the running host to enable Lumen Drift co-op.')
+}
+
+function printOccupiedPort(port, { links }) {
+  if (links) {
+    console.log('Canopy Arcade is already running.')
+    printLinks('http://127.0.0.1:' + port, links)
+    return
+  }
+  console.error(
+    `Port ${port} is already in use. Start on a free port with BARREL_PORT=0 npm start.`,
+  )
+  process.exitCode = 1
+}
+
+export async function start(port = configuredPort()) {
+  // A listener bound to loopback can coexist with a wildcard bind on macOS.
+  if (Number.isInteger(port) && port > 0 && port <= 65535) {
+    const running = await probePort(port)
+    if (running.occupied) {
+      printOccupiedPort(port, running)
+      return
+    }
+  }
+
+  const host = createArcadeHost({ port })
   try {
     const url = await host.listen()
-    console.log('Title screen  ' + url + '/')
-    console.log('Two computers: climb together  ' + host.info().coopInvite)
-    console.log('Two computers: take turns  ' + host.info().invite)
+    // Claim the port first and serve queued requests after the build finishes.
+    if (process.argv.includes('--build')) execSync('npm run build', { stdio: 'inherit' })
+    printLinks(url, host.info())
     for (const signal of ['SIGINT', 'SIGTERM'])
       process.once(signal, async () => {
         await host.close()
         process.exit(0)
       })
   } catch (error) {
-    console.error('Cannot open the arcade host:', error.message)
     await host.close()
-    process.exitCode = 1
+    if (error.code === 'EADDRINUSE') {
+      printOccupiedPort(error.port, await probePort(error.port))
+    } else {
+      console.error('Cannot open the arcade host. ' + error.message)
+      process.exitCode = 1
+    }
   }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await start(configuredPort())
 }

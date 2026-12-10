@@ -20,7 +20,8 @@ export class Cabinet {
   constructor(stage, mode, onState, onStatus, fresh = true) {
     this.stage = stage
     this.mode = mode
-    this.storageKey = mode === 'coop' ? key + '.coop' : key
+    this.storageKey =
+      mode === 'lumen' ? 'lumen-drift.cabinet-seat' : mode === 'coop' ? key + '.coop' : key
     this.leavingKey = this.storageKey + '.left'
     this.fresh = fresh || remembered(this.leavingKey) === '1'
     this.onState = onState
@@ -37,7 +38,7 @@ export class Cabinet {
     if (this.closed || this.socket?.readyState < WebSocket.CLOSING) return
     clearTimeout(this.retry)
     const url = new URL('/arcade/socket', location.href)
-    if (this.mode === 'coop') url.searchParams.set('mode', 'coop')
+    if (this.mode !== 'turns') url.searchParams.set('mode', this.mode)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = new WebSocket(url)
     this.socket = ws
@@ -49,6 +50,7 @@ export class Cabinet {
       ws.send(
         JSON.stringify({
           type: 'join',
+          game: this.mode === 'lumen' ? 'lumen' : 'barrel',
           protocol: PROTOCOL_VERSION,
           token: this.token,
           stage: this.stage,
@@ -62,6 +64,7 @@ export class Cabinet {
       )
     }
     ws.onmessage = (event) => {
+      if (this.closed || ws !== this.socket) return
       if (this.closed || this.socket !== ws) return
       let data
       try {
@@ -130,7 +133,7 @@ export class Cabinet {
       !this.closed &&
       this.seat !== null &&
       !!this.state &&
-      (this.mode === 'coop' || this.state.active === this.seat)
+      (this.mode !== 'turns' || this.state.active === this.seat)
     )
   }
   keys(mask, refresh = false) {

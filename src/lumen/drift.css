@@ -1,0 +1,400 @@
+.drift {
+  background: radial-gradient(ellipse at top right, #2a283d, transparent 66%), #171921;
+  min-height: 100svh;
+}
+.deck {
+  width: min(92%, 1290px);
+  margin: auto;
+  padding: clamp(14px, 3vh, 36px) 0;
+}
+.deck-heading,
+.status-bar,
+.relays,
+.pulse {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.deck-heading {
+  margin-bottom: clamp(12px, 2vh, 24px);
+}
+.deck-heading .eyeline,
+.instruments .eyeline {
+  color: #e9b780;
+  font-size: 10px;
+}
+.deck-heading h1 {
+  font: clamp(42px, 4.6vw, 76px)/0.88 var(--display);
+  margin: 0;
+}
+.deck-heading h1 em {
+  color: var(--mint);
+  font-style: normal;
+}
+.outline-btn,
+.launch,
+.pulse {
+  font: 12px var(--mono);
+}
+.outline-btn {
+  padding: 7px 12px;
+  border: 1px solid #636775;
+  background: #272c37;
+  border-radius: 3px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.console {
+  border: 1px solid #565767;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #22242e;
+  box-shadow: 0 15px 55px #090b1736;
+}
+.status-bar {
+  justify-content: flex-start;
+  padding: 10px clamp(14px, 2vw, 28px);
+  background: #20232b;
+  border-bottom: 1px solid #555464;
+}
+.status-bar div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: clamp(4px, 2vw, 35px);
+}
+.status-bar small,
+.relays,
+.manual {
+  font: 10px/1.5 var(--mono);
+  letter-spacing: 1px;
+  color: #c7c8c9;
+}
+.status-bar strong {
+  font: 22px/1 var(--display);
+  letter-spacing: 1px;
+  color: #ffce8a;
+}
+#drift-lives {
+  color: var(--mint);
+  font-size: 15px;
+}
+#drift-pause {
+  margin-left: auto;
+}
+.status-bar button { white-space: nowrap; }
+.flight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(235px, 23vw, 315px);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(320px, 60svh, 680px);
+}
+.space-window {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 0;
+  background: #514565;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#29274010, #2926382a),
+    url('/art/relay-skies.webp') center / cover;
+  filter: hue-rotate(var(--tint, 0deg));
+}
+#relay-deck {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+#relay-deck:focus {
+  outline-offset: -3px;
+}
+.flight-callout {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  text-align: center;
+  border-radius: 2px;
+  background: #171a2ade;
+  color: #fff3ce;
+  font: 11px var(--mono);
+  pointer-events: none;
+}
+.flight-callout:empty {
+  display: none;
+}
+.instruments {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-left: 1px solid #716979;
+  padding: clamp(15px, 1.8vw, 28px);
+  background: linear-gradient(135deg, #282934, #22232b);
+}
+.instruments .eyeline {
+  margin: 0;
+}
+.instruments h2 {
+  font: clamp(31px, 3vw, 47px)/0.95 var(--display);
+  margin: 7px 0 20px;
+}
+.relays {
+  margin-bottom: 5px;
+}
+.relays strong {
+  color: var(--mint);
+}
+progress {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: none;
+  background: #464754;
+  accent-color: var(--mint);
+}
+progress::-webkit-progress-bar {
+  background: #464754;
+}
+progress::-webkit-progress-value {
+  background: var(--mint);
+}
+progress::-moz-progress-bar {
+  background: var(--mint);
+}
+.mission {
+  padding: 18px 0 14px;
+}
+.mission h3 {
+  margin: 0 0 5px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.mission p {
+  margin: 0;
+  color: #c8c9cc;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.launch {
+  padding: 12px 8px;
+  border: 0;
+  background: var(--gold);
+  color: #20202a;
+  text-transform: uppercase;
+  font-weight: bold;
+  border-radius: 3px;
+}
+.pilot-controls {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.dir-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.dir-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: 23px/1 sans-serif;
+  padding: 8px;
+  background: #343744;
+  border: 1px solid #505563;
+  border-radius: 3px;
+  touch-action: manipulation;
+}
+.dir-grid small {
+  color: #c9cbd0;
+  font: 10px var(--mono);
+}
+.dir-grid button:active {
+  background: #51625f;
+}
+.pulse {
+  width: 100%;
+  margin-top: 7px;
+  padding: 10px 13px;
+  color: #142c29;
+  background: var(--mint);
+  border: 0;
+  border-radius: 3px;
+}
+.pulse:disabled {
+  color: #c9dbd3;
+  background: #354440;
+  opacity: 0.8;
+}
+.manual {
+  margin: 13px 0 0;
+  letter-spacing: 0.2px;
+  line-height: 1.7;
+}
+.manual b {
+  color: #f2e2c9;
+}
+@media (max-width: 750px) {
+  .deck {
+    width: 95%;
+    padding-top: 12px;
+  }
+  .flight {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .space-window {
+    min-height: 0;
+    height: clamp(250px, 44svh, 410px);
+  }
+  .instruments {
+    display: grid;
+    height: clamp(230px, 34svh, 320px);
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr) minmax(122px, 0.7fr);
+    gap: 3px 16px;
+    border-left: 0;
+    border-top: 1px solid #635c69;
+    padding: 12px;
+  }
+  .instruments .eyeline,
+  .instruments h2,
+  .relays,
+  progress,
+  .mission,
+  .launch {
+    grid-column: 1;
+  }
+  .instruments h2 {
+    font-size: 28px;
+    margin: 1px 0 4px;
+  }
+  .pilot-controls {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    margin: auto 0;
+    padding: 0;
+  }
+  .dir-grid button {
+    padding: 12px 4px;
+    gap: 3px;
+  }
+  .mission {
+    padding: 5px 0;
+  }
+  .mission p {
+    font-size: 14px;
+  }
+  .mission h3 {
+    font-size: 16px;
+  }
+  .status-bar {
+    padding: 8px;
+  }
+  .status-bar div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .relays {
+    margin: 0;
+  }
+  .manual {
+    margin-top: 8px;
+  }
+}
+.dir-grid small {
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .dir-grid small {
+    display: none;
+  }
+  .dir-grid button {
+    min-height: 44px;
+  }
+  .pulse {
+    min-height: 44px;
+  }
+}
+
+.lan-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  grid-column: 1 / -1;
+}
+.lan-controls:has(> [hidden]):not(:has(button:not([hidden]), #lan-message:not(:empty))) {
+  display: none;
+}
+#invite-panel {
+  display: grid;
+  gap: 5px;
+}
+#invite-panel label {
+  font: 11px var(--mono);
+  color: var(--mint);
+}
+#lumen-invite {
+  width: 100%;
+  padding: 7px;
+  color: inherit;
+  background: #191d24;
+  border: 1px solid #545b64;
+}
+#lan-message {
+  margin: 0;
+  font-size: 14px;
+}
+#lan-message:empty {
+  display: none;
+}
+
+/* Anchor the board to the viewport. Only the controls scroll when space is tight. */
+:root:has(.console.is-expanded) { overflow: hidden; }
+.console.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  border-radius: 0;
+}
+.is-expanded .flight {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+}
+.is-expanded .instruments, .is-expanded .space-window { height: auto; }
+@media (max-width: 750px) and (orientation: portrait) {
+  .is-expanded .flight {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 4fr) minmax(0, 3fr);
+  }
+}
+@media (max-width: 750px) and (orientation: landscape) {
+  .is-expanded .instruments { display: flex; border-left: 1px solid #635c69; border-top: 0; }
+}
+@media (max-width: 450px) {
+  .status-bar { gap: 5px; }
+  .status-bar button { padding: 7px; font-size: 11px; }
+  .status-bar div { margin-right: 0; }
+}

@@ -25,6 +25,7 @@ async function player() {
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(url)
+  await page.getByRole('link', { name: 'Play Barrel Bound' }).click()
   return page
 }
 async function until(predicate, label) {
@@ -240,6 +241,83 @@ try {
   assert.equal(await a.locator('#lives').innerText(), 'P1\n♥♥♥')
   checked(
     'Co-op victory frees both seats; returning to solo resets stage, players, lives and score',
+  )
+  await a.goto(url + '/lumen.html')
+  await a.getByRole('button', { name: 'Fly together · LAN' }).click()
+  await title(a, 'Waiting for your partner')
+  const driftInvite = new URL(await a.locator('#lumen-invite').inputValue())
+  await b.goto(url + driftInvite.pathname + driftInvite.search)
+  await Promise.all([title(a, 'Crew ready'), title(b, 'Crew ready')])
+  assert.equal(await a.locator('#drift-lives').innerText(), 'P1')
+  assert.equal(await b.locator('#drift-lives').innerText(), 'P2')
+  await b.getByRole('button', { name: 'Launch together' }).click()
+  await Promise.all([title(a, 'Restore the signal'), title(b, 'Restore the signal')])
+  await a.keyboard.press('ArrowLeft')
+  await b.getByRole('button', { name: 'Hop lower right' }).click()
+  await until(
+    async () =>
+      (await a.locator('#drift-score').innerText()) === '000150' &&
+      (await b.locator('#drift-score').innerText()) === '000150',
+    'two independent Lumen couriers',
+  )
+  await a.keyboard.press('Escape')
+  await Promise.all([title(a, 'Flight paused'), title(b, 'Flight paused')])
+  await b.reload()
+  await title(b, 'Flight paused')
+  assert.equal(await b.locator('#drift-lives').innerText(), 'P2')
+  assert.equal(await b.locator('#relay-count').innerText(), '3 / 17')
+  await b.getByRole('button', { name: 'Resume flight' }).click()
+  await until(
+    async () => (await a.locator('#drift-pause').innerText()) === 'Pause',
+    'resume shared flight',
+  )
+  await a.screenshot({ path: output + '/lumen-coop.png' })
+  await b.getByRole('button', { name: 'Leave co-op' }).click()
+  await Promise.all([title(a, 'Courier briefing'), title(b, 'Courier briefing')])
+  assert.deepEqual(host.cabinets.lumen.seats, [null, null])
+  checked(
+    'Lumen co-op shares one board and distinct couriers; reload restores the seat and Leave releases the room',
+  )
+
+  const pocket = await browsers[1].newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  pocket.on('pageerror', (error) => errors.push(error.message))
+  await pocket.clock.install({ time: new Date('2025-01-01T12:00:00Z') })
+  await pocket.clock.pauseAt(new Date('2025-01-01T12:01:00Z'))
+  await pocket.goto(url)
+  await pocket.getByRole('link', { name: 'Play Lumen Drift' }).tap()
+  await pocket.getByRole('button', { name: 'Launch run' }).tap()
+  await pocket.getByRole('button', { name: 'Hop upper right' }).tap()
+  await pocket.clock.runFor(320)
+  for (const code of ['KeyA', 'KeyW', 'KeyD']) {
+    await pocket.keyboard.press(code)
+    await pocket.clock.runFor(320)
+  }
+  assert.equal(await pocket.locator('#drift-score').innerText(), '000500')
+  await pocket.locator('#pulse').tap()
+  assert.equal(await pocket.locator('#pulse-charge').innerText(), '0 / 4')
+  const relays = await pocket.locator('#relay-count').innerText()
+  await pocket.keyboard.press('Escape')
+  await pocket.clock.runFor(8000)
+  assert.equal(await pocket.locator('#flight-status').innerText(), 'Flight paused')
+  await pocket.getByRole('button', { name: 'Resume flight' }).tap()
+  await pocket.keyboard.press('ArrowUp')
+  await pocket.clock.runFor(320)
+  assert.equal(await pocket.locator('#flight-status').innerText(), 'Suit lost')
+  await pocket.getByRole('button', { name: 'Relaunch' }).tap()
+  assert.equal(await pocket.locator('#relay-count').innerText(), relays)
+  await pocket.screenshot({ path: output + '/lumen-drift-mobile.png' })
+  const highScore = await pocket.locator('#drift-best').innerText()
+  await pocket.getByRole('link', { name: 'All games' }).tap()
+  await pocket.getByRole('link', { name: 'Play Lumen Drift' }).tap()
+  assert.equal(await pocket.locator('#drift-best').innerText(), highScore)
+  assert.equal(await pocket.locator('#drift-score').innerText(), '000000')
+  await pocket.close()
+  checked(
+    'Lumen Drift launches from the arcade, accepts touch and keyboard hops, pulses, pauses, recovers and saves its record',
   )
   assert.deepEqual(errors, [])
   checked('No browser JavaScript errors')

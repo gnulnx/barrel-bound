@@ -1178,3 +1178,6 @@ dialog::backdrop {
     sans-serif;
   color: var(--lime);
 }
+
+.arcade-return { color: inherit; text-decoration: none; font: 12px var(--mono); }
+.arcade-return:hover { color: var(--orange); }

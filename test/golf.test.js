@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { GolfTable } from '../server/golf-table.js'
+import { blankHole, tideline, validCourse, lie } from '../src/golf/course.js'
+import { newRound, takeShot, sampleShot } from '../src/golf/round.js'
+
+test('a custom putting hole completes on both LAN scorecards, once per turn', () => {
+  const table = new GolfTable()
+  const h = blankHole(1)
+  h.pin = { x: 0, z: -12 }
+  table.course = { name: 'Short game', holes: [h] }
+  assert.ok(validCourse(table.course))
+  assert.ok(validCourse(tideline))
+  table.start()
+  const swing = {
+    type: 'swing',
+    match: table.match,
+    turn: 0,
+    club: 5,
+    aim: 0,
+    power: 0.5,
+  }
+  assert.equal(table.command(1, swing), false)
+  assert.ok(table.command(0, swing))
+  assert.deepEqual(table.round.players[0].scores, [1])
+  assert.equal(table.command(0, swing), false)
+  table.settle(Infinity)
+  assert.equal(table.command(1, swing), false)
+  assert.ok(table.command(1, { ...swing, turn: 1 }))
+  table.settle(Infinity)
+  assert.equal(table.round.stage, 'card')
+  assert.ok(table.command(0, { type: 'next', turn: 2, match: table.match }))
+  assert.equal(table.phase, 'finished')
+})
+test('water costs a stroke, restores the preceding lie and respects the pickup limit', () => {
+  const h = blankHole(1),
+    c = { name: 'Pond', holes: [h] },
+    r = newRound(c)
+  h.water = [{ x: 0, z: -10, rx: 7, rz: 4 }]
+  assert.equal(lie(h, { x: 0, z: -10 }), 'Water')
+  assert.ok(validCourse(c))
+  const shot = takeShot(c, r, { club: 5, power: 1, aim: 0 })
+  assert.equal(sampleShot(shot, 1).z, shot.to.z)
+  assert.deepEqual(r.players[0].ball, h.tee)
+  assert.equal(r.players[0].strokes, 2)
+  r.players[0].strokes = 11
+  takeShot(c, r, { club: 5, power: 1, aim: 0 })
+  assert.deepEqual(r.players[0].scores, [12])
+})
+
+test('center timing preserves power, while early and late strikes send the ball opposite ways', () => {
+  const course = { holes: [blankHole(1)] }
+  const hit = (timing) => takeShot(course, newRound(course), { aim: 0, club: 5, power: .3, timing })
+  const clean = hit(0), early = hit(-.65), late = hit(.65)
+  assert.ok(early.to.x < clean.to.x && clean.to.x < late.to.x)
+  assert.ok(early.to.z > clean.to.z && late.to.z > clean.to.z)
+  assert.deepEqual(hit(.1).to, clean.to)
+  assert.equal(hit(1.1), null)
+})

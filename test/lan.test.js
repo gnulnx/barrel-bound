@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { once } from 'node:events'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { WebSocket } from 'ws'
 import { createArcadeHost } from '../server/host.js'
 import { PROTOCOL_VERSION } from '../src/protocol.js'
@@ -18,7 +21,15 @@ async function connect(t, host, mode = 'turns', fields = {}) {
   socket.on('message', (data) => messages.push(JSON.parse(data)))
   t.after(() => socket.terminate())
   await once(socket, 'open')
-  socket.send(JSON.stringify({ type: 'join', protocol: PROTOCOL_VERSION, fresh: true, ...fields }))
+  socket.send(
+    JSON.stringify({
+      type: 'join',
+      protocol: PROTOCOL_VERSION,
+      game: mode === 'lumen' ? 'lumen' : 'barrel',
+      fresh: true,
+      ...fields,
+    }),
+  )
   function wait(predicate, from = 0) {
     return until(
       () => messages.slice(from).find(predicate),
@@ -61,6 +72,20 @@ function ring(run, player = 0) {
     vx: 0,
   })
 }
+
+test('the launcher prints the running host links and skips the build', async (t) => {
+  const host = await hostFor(t)
+  const entry = fileURLToPath(new URL('../server/host.js', import.meta.url))
+  const { stdout, stderr } = await promisify(execFile)(process.execPath, [entry, '--build'], {
+    env: { ...process.env, BARREL_PORT: new URL(host.url).port },
+    timeout: 10000,
+  })
+  const { invite, coopInvite } = host.info()
+  assert.match(stdout, /Canopy Arcade is already running\./)
+  for (const url of [host.url + '/', coopInvite, invite]) assert.ok(stdout.includes(url))
+  assert.doesNotMatch(stdout, /vite build/)
+  assert.equal(stderr, '')
+})
 
 for (const mode of ['turns', 'coop']) {
   test(mode + ': reload reclaims the same paused run and clears both controls', async (t) => {
@@ -247,4 +272,90 @@ test('bad packets cannot change a running match, and HTTP never exposes source f
   const info = await fetch(host.url + '/arcade/info')
   assert.equal(info.status, 200)
   assert.match((await info.json()).coopInvite, /\?lan=coop$/)
+})
+
+test('Lumen co-op routes two seats, input, pause and reconnection to one independent flight', async (t) => {
+  const host = await hostFor(t)
+  const { a, b, seatB, cabinet } = await pair(t, host, 'lumen')
+  const { table } = cabinet
+  const { run } = table
+  assert.equal(seatB.invite, host.info().lumenInvite)
+  assert.match(seatB.invite, /lumen\.html\?lan=coop$/)
+  const visitor = await connect(t, host, 'lumen')
+  await visitor.wait((m) => m.type === 'full')
+  assert.equal(host.cabinets.coop.table.phase, 'waiting')
+  b.send('play')
+  await Promise.all([a, b].map((p) => p.wait((m) => m.phase === 'playing')))
+  for (const [p, mask] of [
+    [a, 1],
+    [b, 8],
+  ]) {
+    p.send('keys', { mask })
+    p.send('keys', { mask: 0 })
+  }
+  const first = await a.wait((m) => m.flight?.score === 150)
+  const second = await b.wait((m) => m.flight?.score === 150)
+  assert.deepEqual(first.flight, second.flight)
+  assert.deepEqual(
+    first.flight.couriers.map((c) => c.at),
+    [
+      [1, 2],
+      [3, 2],
+    ],
+  )
+  const match = table.match
+  b.socket.terminate()
+  await a.wait((m) => m.phase === 'offline')
+  const saved = run.elapsed
+  const partner = await connect(t, host, 'lumen', { token: seatB.token, fresh: false })
+  assert.equal((await partner.wait((m) => m.type === 'seat')).seat, 1)
+  const paused = await partner.wait((m) => m.phase === 'paused')
+  assert.equal(paused.match, match)
+  assert.equal(paused.flight.elapsed, saved)
+  assert.equal(paused.flight.score, 150)
+  partner.send('play')
+  await partner.wait((m) => m.phase === 'playing')
+  partner.send('keys', { mask: 2, turn: first.turn })
+  await new Promise((done) => setTimeout(done, 75))
+  assert.equal(run.couriers[1].jump, null)
+  partner.send('leave')
+  await a.wait((m) => m.reason === 'left')
+  assert.deepEqual(cabinet.seats, [null, null])
+})
+
+test('Lumen guards edges, rescues each courier, shares pulses and releases both seats on victory', async (t) => {
+  const host = await hostFor(t)
+  const { a, b, cabinet } = await pair(t, host, 'lumen')
+  a.send('play')
+  await a.wait((m) => m.phase === 'playing')
+  const { table } = cabinet
+  const { run } = table
+  const p2 = run.couriers[1]
+  p2.tile = run.tile(1, 0)
+  assert.equal(run.hop('ne', 1), false)
+  p2.protected = 0
+  run.meteor = { tile: p2.tile, time: 0.005, struck: false }
+  await until(() => p2.tile === run.dock)
+  assert.equal(run.lives, 3)
+  assert.equal(run.phase, 'playing')
+  run.energy = 4
+  b.send('keys', { mask: 16 })
+  b.send('keys', { mask: 0 })
+  await until(() => run.energy === 0 && run.lit > 1)
+  for (let index = 0; index < 5; index++) {
+    for (const tile of run.tiles.values()) tile.charge = tile.max
+    run.couriers[1].tile = run.tile(run.dock.x - 1, run.dock.y)
+    b.send('keys', { mask: 8 })
+    b.send('keys', { mask: 0 })
+    const phase = index === 4 ? 'finished' : 'cleared'
+    await b.wait((m) => m.phase === phase && m.flight.index === index)
+    if (index < 4) {
+      b.send('play')
+      await b.wait((m) => m.phase === 'playing' && m.flight.index === index + 1)
+      assert.equal(run.couriers.length, 2)
+      assert.equal(run.lit, 1)
+    }
+  }
+  await a.wait((m) => m.reason === 'finished')
+  assert.deepEqual(cabinet.seats, [null, null])
 })

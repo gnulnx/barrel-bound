@@ -1,9 +1,8 @@
 import { WebSocket } from 'ws'
 import { Table } from './table.js'
 
-export function createCabinet(mode) {
-  const table = new Table(0, mode),
-    seats = [null, null]
+export function createCabinet(mode, table = new Table(0, mode)) {
+  const seats = [null, null]
   const online = () => seats.map((s) => s?.socket?.readyState === WebSocket.OPEN)
   function broadcast() {
     const packet = table.snapshot(online())

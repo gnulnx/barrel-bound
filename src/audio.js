@@ -82,3 +82,21 @@ export function sfx(kind) {
   }
   if (kind === 'throw') tone(84, 0.09, 'triangle', 0.18, t, 42)
 }
+
+// A pentatonic phrase follows the courier's chain of fresh landings.
+export function driftSound(event, combo) {
+  if (!ctx) return
+  const t = ctx.currentTime
+  const pitch = 330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][combo] / 12)
+  if (event === 'hop') tone(184, 0.09, 'sine', .28, t, 265)
+  if (event === 'light') {
+    tone(pitch, .22, 'sine', .48)
+    tone(pitch * 1.5, .38, 'triangle', .1, t + .035)
+  }
+  if (event === 'pulse' || event === 'gate') {
+    for (const [i, note] of [0,7,12,16].entries()) tone(392*2**(note/12), .22, 'sine', .42, t+i*.04)
+  }
+  if (event === 'warning') tone(242, .18, 'triangle', .42, t, 184)
+  if (event === 'impact') tone(100, .2, 'triangle', .5, t, 38)
+  if (['hit','over','clear','start'].includes(event)) sfx(event)
+}

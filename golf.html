@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#183a30" />
+    <link rel="icon" href="data:," />
+    <title>Tideline Links · Canopy Arcade</title>
+    <link rel="stylesheet" href="/src/golf/golf.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/" class="arc"><b>✳</b> CANOPY ARCADE</a
+      ><span class="cab">CABINET 03 <i>/</i> GOLF</span>
+    </header>
+    <main>
+      <section id="lobby">
+        <div class="cover">
+          <div class="covertext">
+            <small>CANOPY ARCADE GOLF CLUB</small>
+            <h1>Tideline<br /><em>Links</em></h1>
+          </div>
+          <div class="plaque"><span>COASTAL SIX</span></div>
+        </div>
+        <div class="clubhouse">
+          <small>THE CLUBHOUSE</small>
+          <h2>Play a round</h2>
+          <label for="courses">Course</label
+          ><select id="courses"></select>
+          <p id="details"></p>
+          <button id="solo" class="primary">Tee off solo <b>↗</b></button
+          ><button id="lan">Two-player LAN <b>↗</b></button>
+          <hr />
+          <button id="builder">Course builder <b>＋</b></button>
+          <p class="hint">
+            Lay out a hole, place hazards, and play your design.
+          </p>
+          <p id="message" role="status"></p>
+        </div>
+      </section>
+
+      <section id="game" hidden>
+        <canvas id="world" aria-label="Three-dimensional golf course"></canvas>
+        <div class="holehud">
+          <small id="courseLabel"></small>
+          <h2 id="holeLabel"></h2>
+          <span id="holeStats"></span>
+          <div class="wind" title="Wind direction relative to your aim">
+            <i id="windArrow">↑</i> WIND <span id="wind"></span>
+          </div>
+        </div>
+        <div class="gameTop">
+          <button id="help" aria-label="How to play">?</button>
+          <button id="exitGame">Clubhouse</button>
+        </div>
+        <canvas
+          id="radar"
+          width="190"
+          height="240"
+          aria-label="Overhead hole map"
+        ></canvas>
+        <div class="controls">
+          <div class="shot-info">
+            <small id="ownership"></small><strong id="shotStats"></strong
+            ><span id="lastShot" role="status"></span>
+          </div>
+          <div class="swingbar">
+            <label>Club<select id="club"></select></label
+            ><label
+              >Aim
+              <span class="aimbuttons"
+                ><button id="left" aria-label="Aim left">−</button
+                ><output id="angle"></output
+                ><button id="right" aria-label="Aim right">+</button></span
+              ></label
+            >
+            <div class="swing-meter" id="swingMeter" data-phase="idle">
+              <div class="meter-label"><strong id="swingPhase">Swing timing</strong><output id="powerVal"></output></div>
+              <div class="meter-track" aria-hidden="true">
+                <i id="powerTarget"></i><i class="strike-zone"></i><i id="swingNeedle"></i>
+              </div>
+              <small id="swingHint">Space or tap to start</small>
+            </div>
+            <button id="swing" class="primary">Start swing</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="editor" hidden>
+        <div class="edit-head">
+          <div>
+            <small>COURSE BUILDER</small>
+            <h2>Design studio</h2>
+          </div>
+          <button id="back">Clubhouse ↗</button>
+        </div>
+        <div class="edit-grid">
+          <div class="mapboard">
+            <canvas
+              id="plan"
+              width="550"
+              height="760"
+              aria-label="Interactive overhead course plan"
+            ></canvas>
+          </div>
+          <div class="edit-panel">
+            <label>Course name<input id="cname" maxlength="50" /></label>
+            <div class="row">
+              <button id="newCourse">New course</button
+              ><button id="importCourse">Import</button
+              ><button id="exportCourse">Export</button
+              ><input id="file" type="file" accept=".json" hidden />
+            </div>
+            <hr />
+            <label>Hole<select id="holes"></select></label>
+            <div class="row">
+              <button id="addHole">Add hole</button
+              ><button id="removeHole">Remove hole</button>
+            </div>
+            <div class="row">
+              <label>Hole name<input id="hname" maxlength="50" /></label
+              ><label
+                >Par<select id="par">
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                </select></label
+              >
+            </div>
+            <hr />
+            <label>Map tools</label>
+            <div id="tools"></div>
+            <p id="toolHint" class="hint"></p>
+            <button id="undo">Undo map edit</button>
+            <hr />
+            <button id="save" class="primary">Save course <b>↗</b></button>
+            <p id="editMsg" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <small id="modalKicker"></small>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div id="modalActions"></div>
+    </dialog>
+    <script type="module" src="/src/golf/main.js"></script>
+  </body>
+</html>
