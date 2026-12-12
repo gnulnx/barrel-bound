@@ -91,6 +91,32 @@ export function landmarks(world, terrain) {
       [-28, 202],
       [-52, 194],
     ])
+  if (plan.layout === 'breakwater') {
+    // The outer mole bends toward the channel light.
+    for (let i = 0; i < 59; i++) {
+      const x = -45 + 2.7 * i,
+        n = 444 - 1.65 * i - 0.009 * i * i
+      box(world, stone, x, 0.6, -n, 4 + r(), 4 + r(), 9).rotation.y = -0.56
+      for (const s of [-1, 1]) {
+        const rock = box(world, iron, x, 0, -n + s * 5, 3 + r() * 2, 3 + r(), 3 + r() * 3)
+        rock.rotation.set(r(), r(), r())
+      }
+    }
+    const x = 111,
+      z = -318
+    rod(world, stone, V(x, -2, z), V(x, 4, z), 8, 6)
+    rod(world, red, V(x, 4, z), V(x, 16, z), 3.6, 2.4)
+    rod(world, cream, V(x, 9, z), V(x, 12, z), 3.32, 2.94)
+    rod(world, iron, V(x, 16, z), V(x, 17, z), 3.8)
+    rod(world, cream, V(x, 17, z), V(x, 20, z), 2.1)
+    rod(world, red, V(x, 20, z), V(x, 22, z), 3, 0.18)
+    for (const [x, n] of [
+      [-67, 311],
+      [-48, 342],
+      [-27, 364],
+    ])
+      cottage(x, n, 0.86, 0.72)
+  }
   if (plan.layout === 'hayfield') {
     cottage(41, 177, 1.12, -0.38)
     cottage(71, 194, 0.86, -0.57, cream)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { V, geometry, addMesh, paint, rod } from './geometry.js'
 
 // A two-masted fishing schooner riding at anchor off the outer shelf.
-export function schooner(world) {
+export function schooner(world,x=55,z=-160) {
   const ship = new T.Group()
   world.add(ship)
   const tar = paint('#152735'),
@@ -98,7 +98,7 @@ export function schooner(world) {
     ],
     '#ea4c25',
   )
-  ship.position.set(55, 0, -160)
+  ship.position.set(x, 0, z)
   ship.scale.setScalar(0.79)
   for (const x of [-6, 5]) {
     for (const side of [-1, 1]) line([x, 20, 0], [x + side * 3.5, 2.4, 2.6], 0.065)

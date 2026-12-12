@@ -179,6 +179,7 @@ export function buildCove(world, hole, terrain, grass) {
       : undefined,
   )
   const dispose = terrain.plan && !terrain.plan.shore ? ()=>chart.texture.dispose() : addOcean(world, chart, uniforms.t)
+  if(terrain.plan?.shore)seaSpray(world,uniforms,random(407),terrain.plan.stacks.map(([x,z,w])=>[x-w*.63,z,4.7]))
   if(!terrain.plan)seaSpray(
     world,
     uniforms,
@@ -202,7 +203,7 @@ export function buildCove(world, hole, terrain, grass) {
   if(terrain.plan)landmarks(world,terrain)
   else if (!bay) station(world)
   else rescueStation(world, terrain)
-  const sail = bay ? schooner(world) : null
+  const sail = bay ? schooner(world) : hole.layout==="breakwater" ? schooner(world,44,-240) : null
   const animateBirds = terrain.plan && !terrain.plan.shore ? ()=>{} : gulls(world)
   return {
     dispose,
