@@ -49,7 +49,7 @@
           <div class="wind" title="Wind direction relative to your aim">
             <i id="windArrow" aria-hidden="true">↑</i> WIND <span id="wind"></span>
           </div>
-          <button id="flyover" type="button"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3q6 0 10 6Q15 2 23 1q-8 3-12 12Q7 6 1 3Z" fill="currentColor"/></svg><span>Fly over hole</span></button>
+          <button id="flyover" type="button" aria-keyshortcuts="V" title="Toggle flyover (V)"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 3q6 0 10 6Q15 2 23 1q-8 3-12 12Q7 6 1 3Z" fill="currentColor"/></svg><span>Fly over hole</span><kbd>V</kbd></button>
         </div>
         <div class="gameTop">
           <button id="fullscreen" title="Full screen (F)" aria-label="Full screen" aria-keyshortcuts="F" aria-pressed="false">
@@ -71,10 +71,18 @@
           <div class="shot-info">
             <small id="ownership"></small><strong id="shotStats"></strong>
             <span id="elevation"></span><span id="lastShot" role="status"></span>
+            <div class="backspin" role="group" aria-label="Backspin for next shot">
+              <button id="stop" aria-pressed="false" title="Check the ball after its first hop">
+                <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2q8 3 11 14m0 0h9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="15" r="3.4"/></svg>Stop
+              </button>
+              <button id="spin" aria-pressed="false" title="Pull the ball back after its first hop">
+                <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M4 4q14-7 16 4t-14 7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m10 10-8 4 6 6z"/><circle cx="11" cy="8" r="3"/></svg>Spin
+              </button>
+            </div>
           </div>
           <div class="swingbar">
             <div class="bag">
-              <button id="club" aria-expanded="false" aria-controls="clubList">
+              <button id="club" title="Change club (↑ ↓)" aria-keyshortcuts="ArrowUp ArrowDown" aria-expanded="false" aria-controls="clubList">
                 <svg class="club-art" viewBox="0 0 52 52" aria-hidden="true">
                   <circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" opacity=".55"/>
                   <path d="M10 16l5-5m-6 9 11-11m14 32 9-9m-6 10 5-5" stroke="currentColor" opacity=".55"/>

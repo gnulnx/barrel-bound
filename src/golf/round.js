@@ -83,12 +83,21 @@ export function sampleShot(s, f) {
   const airFraction = s.air?.fraction ?? 0
   const roll = (t - airFraction) / ((s.water?.fall ?? 1) - airFraction)
   const path = s.path
-  const index = roll * (path.length - 1)
+  // Show the first hop at full speed before the compressed ground roll.
+  const hop = s.air?.hopSamples
+  const split = hop ? 330 / s.air.rollMs : 0
+  const index = !hop
+    ? roll * (path.length - 1)
+    : roll < split
+      ? (hop * roll) / split
+      : hop + ((path.length - 1 - hop) * (roll - split)) / (1 - split)
   const i = Math.min(path.length - 2, Math.floor(index))
   const point = interpolate(path[i], path[i + 1], index - i)
   // A long downhill run should not stretch the first hop over the hillside.
   const bounceTime = roll * Math.max(1, (s.air?.rollMs ?? 0) / 1700)
-  if (s.air?.bounce && bounceTime < 0.44) {
+  if (hop) {
+    if (roll < split) point.hop = arcHeight(0, s.air.bounce, roll / split)
+  } else if (s.air?.bounce && bounceTime < 0.44) {
     point.hop =
       bounceTime < 0.29
         ? arcHeight(0, s.air.bounce, bounceTime / 0.29)
@@ -132,10 +141,15 @@ function timeShot(s, h, terrain, result, rollDirection) {
   const run = distance(landing, to)
   s.path = result.path ?? [landing, to]
   let rollMs = Math.max(putt ? 520 : 210, (result.seconds ?? 0) * (putt ? 670 : 460))
+  if (result.hopSamples) {
+    air.hopSamples = result.hopSamples
+    air.bounce = Math.min(0.27, air.peak * 0.04)
+    rollMs = 330 + ((s.path.length - 1 - result.hopSamples) * 460) / 30
+  }
   if (air) air.chase = distance(from, landing) > 65
   const carryMs = air ? 580 + (air.chase ? 330 : 280) * Math.sqrt(distance(from, landing)) : 0
   let contact = carryMs + rollMs
-  if (air && run > 0.1 && !penalty && lie(h, landing) !== 'Bunker')
+  if (air && !air.hopSamples && run > 0.1 && !penalty && lie(h, landing) !== 'Bunker')
     air.bounce = Math.min(lie(h, landing) === 'Rough' ? 0.14 : 0.78, run * 0.09, air.peak * 0.05)
   if (splash) {
     const rim = result.rim ?? landing
@@ -176,9 +190,11 @@ function birdiePutt(shot, pin, result) {
   }
 }
 export function takeShot(course, r, input) {
-  const { aim, club, power, timing = 0 } = input
+  const { aim, club, power, timing = 0, spin = 'none' } = input
   if (
     r.stage !== 'play' ||
+    !['none', 'stop', 'spin'].includes(spin) ||
+    (club === 5 && spin !== 'none') ||
     !Number.isFinite(aim) ||
     !Number.isInteger(club) ||
     !clubs[club] ||
@@ -220,10 +236,10 @@ export function takeShot(course, r, input) {
   const landing = air?.end ?? from
   const result = air?.tree
     ? { to: landing, tree: true }
-    : traceRoll(h, terrain, from, landing, rollDirection, reach, air)
+    : traceRoll(h, terrain, from, landing, rollDirection, reach, air, spin)
   const { to, sunk, tree } = result
   let penalty = result.penalty
-  const s = { from, to, air, putt, club, power, address: aim, aim: direction }
+  const s = { from, to, air, putt, club, power, spin, address: aim, aim: direction }
   timeShot(s, h, terrain, result, rollDirection)
   if (Math.abs(to.x) > 212 || to.z > 78 || to.z < -590) penalty = true
   if (putt && !penalty && !tree && p.strokes + 1 === h.par - 1) birdiePutt(s, h.pin, result)

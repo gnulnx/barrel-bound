@@ -740,3 +740,48 @@ th {
 #routeCard :is(thead,tfoot) { background: var(--ink); color: #fff1cd; }
 #routeCard :is(td,th):is(:nth-child(2),:nth-child(3)) { text-align: center; font: .88em var(--mono); }
 #routeCard button { margin: 16px 0 0; }
+
+#flyover kbd {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  font: 12px var(--mono);
+  color: var(--brass);
+}
+.backspin {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--rule);
+}
+#game .backspin button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  padding-inline: 13px;
+  font: 600 15px Barlow, sans-serif;
+}
+#game .backspin button + button { border-left: 1px solid var(--rule); }
+#game .backspin svg { width: 21px; color: var(--brass); }
+#game .backspin [aria-pressed="true"] { background: var(--brass); color: var(--enamel); }
+#game .backspin [aria-pressed="true"] svg { color: inherit; }
+@media (max-width: 900px) {
+  #game .backspin button { padding-inline: 9px; font-size: 14px; }
+  #game .backspin svg { width: 16px; }
+  .shot-info { flex-wrap: wrap; }
+}
+@media (max-width: 720px) {
+  #game .backspin svg { display: none; }
+  #game #ownership { font-size: 10px; }
+  #game .backspin button { padding-inline: 10px; }
+  #lastShot { position: absolute; bottom: 100%; right: 0; padding: 4px 10px; background: var(--enamel); }
+}
+@media (max-width: 500px) {
+  #game #ownership.solo { display: none; }
+  #game .shot-info { display: grid; grid-template-columns: 1fr auto; }
+  #game .shot-info > :is(#ownership, #shotStats, #elevation) { grid-column: 1; }
+  #game .backspin { grid-column: 2; grid-row: 1 / span 3; }
+  #game .backspin button { min-height: 36px; }
+}

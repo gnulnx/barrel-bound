@@ -27,6 +27,7 @@ let courses = [],
   screen = 'lobby',
   aim = 0,
   club = 0,
+  spin = 'none',
   flight = null,
   flyoverStart = null,
   loadedHole = -1,
@@ -45,12 +46,21 @@ let dialogKey = '',
   audioContext
 const chart=yardageMap($('radar'))
 const display = roundDisplay($('game'), $('fullscreen'))
-const bag = clubPicker($('club'), $('clubList'), clubs, index => {
+const bag = clubPicker($('club'), $('clubList'), clubs, chooseClub)
+function chooseClub(index) {
   club = index
+  if (club === 5) spin = 'none'
+  updateControls()
   suggestPower()
   updateSwing()
   readout()
-})
+}
+for (const id of ['stop', 'spin']) {
+  $(id).onclick = () => {
+    spin = spin === id ? 'none' : id
+    updateControls()
+  }
+}
 const sessionKey = 'canopy.golf.seat'
 function storedToken() {
   try {
@@ -168,6 +178,7 @@ function leave(message = '') {
   seat = -1
   match = ''
   round = null
+  spin = 'none'
   flight = null
   waitingForSettle = false
   lock = false
@@ -254,6 +265,10 @@ function updateControls() {
   const canSwing = ownTurn()
   $('swing').disabled = !canSwing
   for (const id of ['club', 'left', 'right']) $(id).disabled = !canSwing || Boolean(swingState)
+  for (const id of ['stop', 'spin']) {
+    $(id).disabled = $('club').disabled || club === 5
+    $(id).setAttribute('aria-pressed', String(spin === id))
+  }
   if ($('club').disabled) bag.close()
   const flyoverButton = $('flyover')
   flyoverButton.disabled = !canPreview() || Boolean(swingState)
@@ -350,6 +365,7 @@ function refresh(reset = true) {
     String(course.holes.length).padStart(2, '0') +
     '   ·   PAR ' +
     h.par
+  $('ownership').classList.toggle('solo', !socket)
   $('ownership').textContent = flight
     ? 'BALL IN PLAY'
     : socket
@@ -505,7 +521,7 @@ $('help').onclick = () =>
     'SHOT CONTROLS',
     'How to play',
     para(
-      'Press F for full screen and H to hide or restore the controls. Choose Fly over hole to scout ridges, valleys, hazards, and the green. The elevation readout compares the ball and pin. The gold line shows full club range from this lie in still air. Allow for wind, elevation and rollout. Arrows on the putting map point downhill. Aim high on the slope and watch your pace. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power. On putts, halfway back is the suggested pace unless the putter is at its limit. Read the break yourself.',
+      'Press F for full screen and H to hide or restore the controls. V toggles the flyover. ↑ ↓ change clubs and ← → aim. Select Stop to check the next shot or Spin to draw it back on short grass. Tap again to clear. The elevation readout compares the ball and pin. The gold line shows full club range from this lie in still air. Allow for wind, elevation and rollout. Arrows on the putting map point downhill. Aim high on the slope and watch your pace. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power. On putts, halfway back is the suggested pace unless the putter is at its limit. Read the break yourself.',
     ),
     [
       [
@@ -536,13 +552,14 @@ function swing() {
     updateSwing(swingTiming(swingState, now).position, pull)
     return
   }
-  const input = { type: 'swing', aim, club, power: swingState.power, timing: timing.error }
+  const input = { type: 'swing', aim, club, spin, power: swingState.power, timing: timing.error }
   // Lock in the player's timing now, but start the shot and sound together
   // on the first rendered contact frame, including very early strikes.
   const release = 74 + Math.max(0, STRIKE_MS - (now - swingState.start)) * .32
   swingState = { ...swingState, input, release, contact: now + release }
 }
 function strike(input, now) {
+  spin = 'none'
   resetSwing()
   sound(club === 5)
   if (socket) {
@@ -597,6 +614,11 @@ $('exitGame').onclick = () =>
   )
 document.addEventListener('keydown', (e) => {
   if (screen !== 'game' || modal.open) return
+  if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    if (!e.repeat) $('flyover').click()
+    return
+  }
   if (!$('clubList').hidden) return
   if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (!e.repeat) $('game').classList.toggle('clean-view')
@@ -624,6 +646,10 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && swingState) {
     resetSwing()
   } else if (!swingState && !['SELECT', 'INPUT'].includes(active?.tagName)) {
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault()
+      chooseClub(Math.max(0, Math.min(clubs.length - 1, club + (e.key === 'ArrowUp' ? -1 : 1))))
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       aimChange(e.key === 'ArrowLeft' ? -1 : 1)

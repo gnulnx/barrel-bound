@@ -10,6 +10,7 @@ export function strikesTree(hole, origin, point) {
 }
 const gravity = 7.3 // rolling sphere, yards/s²
 const dt = 1 / 90
+const hopTicks = 30
 export const puttYards = (yards, rise) => Math.max(0.35 * yards, yards + rise / resistance.Green)
 
 // Use the same central differences for the green read and the simulation.
@@ -32,7 +33,7 @@ function impact(surface, air, grade, reach) {
   return 1 - 0.28 * steep
 }
 
-export function traceRoll(hole, terrain, origin, from, direction, reach, air) {
+export function traceRoll(hole, terrain, origin, from, direction, reach, air, spin = 'none') {
   const surface = lie(hole, from, terrain.edge)
   if (surface === 'Water') return { to: from, penalty: true }
   const start = gradient(terrain.height, from.x, from.z)
@@ -41,8 +42,13 @@ export function traceRoll(hole, terrain, origin, from, direction, reach, air) {
     ? reach * 0.09 * resistance.Fairway * impact(surface, air, grade, reach)
     : reach * resistance.Green
   const launch = Math.sqrt(2 * gravity * energy)
-  let vx = launch * direction.x,
-    vz = launch * direction.z
+  // The first hop still advances. Short grass grips on the next contact,
+  // while a soft landing in sand or deep grass absorbs the rotation.
+  const grips = (lie) => lie === 'Fairway' || lie === 'Green' || lie === 'Tee'
+  const check = air && spin !== 'none' && grips(surface)
+  const forward = check ? launch * 0.48 : launch
+  let vx = forward * direction.x,
+    vz = forward * direction.z
   let p = from,
     material = surface
   // Store every third tick. LAN spectators sample the same curve and clock
@@ -55,6 +61,7 @@ export function traceRoll(hole, terrain, origin, from, direction, reach, air) {
     return {
       to,
       path,
+      hopSamples: check && step > hopTicks ? hopTicks / 3 : 0,
       seconds: step * dt,
       closest,
       direction: { x: vx / Math.max(0.001, Math.hypot(vx, vz)), z: vz / Math.max(0.001, Math.hypot(vx, vz)) },
@@ -62,6 +69,15 @@ export function traceRoll(hole, terrain, origin, from, direction, reach, air) {
     }
   }
   for (let tick = 1; tick <= 1350; tick++) {
+    if (check && tick === hopTicks + 1 && grips(material)) {
+      const loft = Math.min(1, air.peak / Math.max(0.01, reach * 0.32))
+      const bite = (material === 'Green' ? 0.65 : 0.48) * loft
+      const speed = spin === 'stop' ? 0 : -launch * bite
+      // Preserve sidehill drift while checking the forward component.
+      const change = speed - (vx * direction.x + vz * direction.z)
+      vx += change * direction.x
+      vz += change * direction.z
+    }
     const slope = gradient(terrain.height, p.x, p.z)
     const grade = Math.hypot(slope.x, slope.z)
     const drag = resistance[material]

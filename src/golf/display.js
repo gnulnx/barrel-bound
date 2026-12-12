@@ -63,11 +63,10 @@ export function clubPicker(button, list, clubs, choose) {
   })
   bag.addEventListener('keydown', (e) => {
     const index = items.indexOf(e.target)
-    if (index === -1 && !['ArrowDown', 'ArrowUp'].includes(e.key)) return
+    if (index === -1) return
     if (e.key === 'Escape') close(true)
     else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
-      if (list.hidden) open()
-      else items[(index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
+      items[(index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
     } else return
     e.preventDefault()
     e.stopPropagation()
