@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { createGolfer } from './golfer.js'
 import { buildCove } from './cove-scene.js'
-import { courseCamera } from './camera.js'
+import { headlandPass,courseCamera } from './camera.js'
 import { shotEffects } from './shot-effects.js'
 import { isNarrows } from './narrows.js'
 import { isCoastal } from './cove.js'
@@ -141,7 +141,7 @@ export function createScene(canvas) {
     const dot=addMesh(aimDots,new T.CircleGeometry(.045+i*.011,14),dotMat,0,0,-1.45-i*.85)
     dot.rotation.x=-Math.PI/2
   }
-  let bay, tee, renderShot, cove, pinGroup, world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, addressView=0, snap=true
+  let pass,bay, tee, renderShot, cove, pinGroup, world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, addressView=0, snap=true
   const desired=V(0,0,0), look=V(0,0,0), focus=V(0,0,0)
   const coursePoint = V(0, 0, 0), courseDirection = V(0, 0, 0)
   function clearWorld() {
@@ -163,16 +163,18 @@ export function createScene(canvas) {
     const terrain = createTerrain(hole)
     height = terrain.height
     tee = hole.tee
+    pass=terrain.plan && headlandPass(terrain)
     bay = isNarrows(hole)
     renderShot = shotEffects(world, height)
     const feature=isCoastal(hole)
     renderer.shadowMap.enabled=sun.castShadow=feature
-    sun.target.position.set(0,0,bay?-190:feature?-90:0)
-    const extent=bay?238:128
-    Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent*.74,bottom:-extent*.74,far:bay?680:420})
+    const center=pass?hole.pin.z*.5:bay?-190:feature?-90:0
+    sun.target.position.set(0,0,center)
+    const extent=pass?Math.max(170,90-center):bay?238:128
+    Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent*.74,bottom:-extent*.74,far:pass?850:bay?680:420})
     sun.shadow.camera.updateProjectionMatrix()
     if(feature) {
-      sun.position.set(170,61,bay?-275:-175)
+      sun.position.set(170,61,center-85)
       sun.color.set('#ffdda4')
       sun.intensity=3.3
       scene.fog.density=.00096
@@ -451,8 +453,9 @@ export function createScene(canvas) {
     }
     aimDots.visible=mode==='aim' && !swingState
     let fov = 51
-    if (!cove && mode === 'flyover') flyoverCamera(flyover)
-    else fov = courseCamera(desired, look, camera.aspect, height, ball, aim, mode, flyover, shot, tee,bay)
+    if(pass && mode==='flyover') fov=pass(desired,look,flyover,camera.aspect)
+    else if (!cove && mode === 'flyover') flyoverCamera(flyover)
+    else fov = courseCamera(desired, look, camera.aspect, height, ball, aim, mode, flyover, shot, tee,bay,pass?.pin)
     if (cove) {
       golferShadow.visible=false
       ballShadow.visible=h>0 && y<16

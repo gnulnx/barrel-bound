@@ -1,3 +1,4 @@
+import {survey,surveys} from './headland.js'
 import {isNarrows} from './narrows.js'
 import { coveEdge, narrowsEdge, isCoastal, isCove, teeRadius, sandRadius, cutsFor } from './cove.js'
 const point = ([x,z]) => ({ x,z })
@@ -29,7 +30,7 @@ export const narrows = {
   layout:'narrows',
 }
 export const narrowsPractice = {name:'The Narrows · Practice',holes:[narrows]}
-export const tideline = {name:'Tideline Links',holes:[stormbreak.holes[0],narrows]}
+export const tideline = {name:'Tideline Links',holes:[stormbreak.holes[0],narrows,...Array.from(surveys.values(),p=>p.hole)]}
 export const coastalNine = {
   name: 'Coastal Nine',
   holes: [
@@ -82,6 +83,7 @@ export function validCourse(c) {
     Number.isFinite(p.height) && p.height >= TERRAIN_HEIGHT.min && p.height <= TERRAIN_HEIGHT.max
   return c && name(c.name) && Array.isArray(c.holes) && c.holes.length>=1 && c.holes.length<=18 &&
     c.holes.every(h=>h && name(h.name) && Number.isInteger(h.par) && h.par>=3 && h.par<=5 && pos(h.pin) && pos(h.tee) &&
+      (!survey(h) || (distance(h.tee,survey(h).hole.tee)===0 && distance(h.pin,survey(h).hole.pin)===0 && h.par===survey(h).par)) &&
       (!isNarrows(h) || (distance(h.tee,narrows.tee)===0 && distance(h.pin,narrows.pin)===0 &&
         h.par===4 && !h.water?.length && !h.terrain?.length)) &&
       (!isCove(h) || (distance(h.tee,stormbreak.holes[0].tee) === 0 &&
@@ -99,6 +101,7 @@ function segmentDistance(p,a,b) {
 // A continuous coastal envelope follows every segment, including east-west bends
 // and double-backs. Placed hazards and their full editor footprints stay inland.
 export function coastline(h) {
+  if(survey(h))return survey(h).edge
   if (isNarrows(h)) return narrowsEdge
   if (isCove(h)) return coveEdge
   const path=[h.tee,...h.fairway,h.pin]

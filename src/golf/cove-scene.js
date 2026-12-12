@@ -1,3 +1,4 @@
+import {landmarks} from './landmarks.js'
 import { isNarrows } from './narrows.js'
 import { schooner, rescueStation } from './schooner.js'
 import * as T from 'three'
@@ -6,7 +7,7 @@ import { buildLand, granite } from './cove-land.js'
 import { addOcean, surfChart, seaSpray } from './cove-water.js'
 import { spruceGrove, fescue, beachRoses } from './cove-plants.js'
 
-function skyline(world, bay) {
+function skyline(world, bay, inland) {
   const clouds = new T.TextureLoader().load('/golf/squall.webp')
   clouds.colorSpace = T.SRGBColorSpace
   clouds.wrapS = T.MirroredRepeatWrapping
@@ -47,7 +48,7 @@ function skyline(world, bay) {
       const x = Math.sin(a) * radius,
         z = -Math.cos(a) * radius
       const y =
-        7 +
+        (inland ? 53+layer*20+17*Math.sin(7*a) : 7) +
         layer * 6 +
         9 * Math.sin(a * 13 - layer * 3) +
         8 * Math.cos(a * 19 + layer * 8) +
@@ -148,15 +149,15 @@ function gulls(world) {
 
 export function buildCove(world, hole, terrain, grass) {
   const bay = isNarrows(hole)
-  const sky = skyline(world, bay)
+  const sky = skyline(world, bay || terrain.plan,terrain.plan && !terrain.plan.shore)
   const chart = surfChart()
   const uniforms = { t: { value: 0 }, breeze: { value: new T.Vector2() }, ball: { value: V() } }
   const rim = buildLand(world, hole, terrain, grass)
-  granite(
+  if(!terrain.plan || terrain.plan.shore)granite(
     world,
     rim,
     chart,
-    bay
+    terrain.plan ? terrain.plan.stacks??[] : bay
       ? [
           [9, -29, 7, 8],
           [14, -40, 5, 4],
@@ -177,8 +178,8 @@ export function buildCove(world, hole, terrain, grass) {
         ]
       : undefined,
   )
-  const dispose = addOcean(world, chart, uniforms.t)
-  seaSpray(
+  const dispose = terrain.plan && !terrain.plan.shore ? ()=>chart.texture.dispose() : addOcean(world, chart, uniforms.t)
+  if(!terrain.plan)seaSpray(
     world,
     uniforms,
     random(912),
@@ -198,7 +199,8 @@ export function buildCove(world, hole, terrain, grass) {
   spruceGrove(world, terrain, hole, uniforms)
   fescue(world, terrain, hole, uniforms)
   beachRoses(world, terrain, uniforms, hole)
-  if (!bay) station(world)
+  if(terrain.plan)landmarks(world,terrain)
+  else if (!bay) station(world)
   else rescueStation(world, terrain)
   const sail = bay ? schooner(world) : null
   const animateBirds = gulls(world)

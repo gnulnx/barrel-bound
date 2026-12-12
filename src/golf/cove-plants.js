@@ -67,7 +67,19 @@ export function spruceGrove(world, terrain, hole, uniforms) {
     spruce(x, terrain.height(x, z) - 0.2, z, h)
   }
   hole.trees.forEach(({ x, z }, i) => tree(x, z, 14 + Math.cos(i * 4) * 3))
-  if (isNarrows(hole)) {
+  if(terrain.plan){
+    const plan=terrain.plan
+    for(let i=0;i<1600;i++){
+      const n=r()*(plan.pin[1]+136)-28,row=plan.at(n)
+      const x=row.x+(r()-.5)*345
+      if(terrain.landEdge(x,-n)<5 || Math.abs(x-row.x)<row.w+12 || plan.clear?.(x,n)) continue
+      tree(x,-n,7+r()*18)
+    }
+    for(let i=0;i<122;i++){
+      const x=plan.pin[0]+r()*198-99,n=plan.pin[1]+29+r()*61
+      if(terrain.landEdge(x,-n)>5 && !plan.clear?.(x,n)) tree(x,-n,6+r()*19)
+    }
+  } else if (isNarrows(hole)) {
     for (let i = 0; i < 1080; i++) {
       const x = -186 + r() * 255,
         z = 40 - r() * 486
@@ -209,8 +221,8 @@ export function fescue(world, terrain, hole, uniforms) {
     if (terrain.landEdge(x, z) > 0.35) tuft(x, z, 0.43 + 0.82 * r(), 12)
   }
   for (let i = 0; i < 6100; i++) {
-    const z = bay ? 23 - r() * 421 : -193 + r() * 220,
-      x = terrain.edge.shoreAt(z) - r() * (bay ? 104 : 54)
+    const z = terrain.plan ? 12-r()*(terrain.plan.pin[1]+41) : bay ? 23 - r() * 421 : -193 + r() * 220,
+      x = terrain.plan ? terrain.plan.at(-z).x+130*(r()-.5) : terrain.edge.shoreAt(z) - r() * (bay ? 104 : 54)
     if (
       (Math.abs(x) < 10 && z > -19) ||
       apronRadius(x, z) < 1.09 ||
@@ -296,7 +308,7 @@ export function beachRoses(world, terrain, uniforms, hole) {
       shrub(x, z, 0.29 + r() * 0.45)
     }
   }
-  for (const [cx, cz, sz] of isNarrows(hole)
+  for (const [cx, cz, sz] of terrain.plan ? terrain.plan.flowers??[] : isNarrows(hole)
     ? [
         [-104, -185, 6],
         [-99, -239, 5],

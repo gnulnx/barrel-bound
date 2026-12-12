@@ -16,7 +16,7 @@ export function buildLand(world, hole, terrain, grass) {
     faces = [],
     cut = [],
     rim = []
-  const across = 176
+  const across = terrain.plan ? 244 : 176
   function row(z) {
     const x = terrain.edge.shoreAt(z)
     const width = Math.min(82, 240 + x)
@@ -24,7 +24,7 @@ export function buildLand(world, hole, terrain, grass) {
     rim.push([x, height(x, z), z])
     for (let i = 0; i <= across; i++) {
       const u = i / across
-      const px = x - width * u - (240 + x - width) * u ** 6
+      const px = terrain.plan ? x-(240+x)*u : x - width * u - (240 + x - width) * u ** 6
       const y = height(px, z)
       pos.push(px, y, z)
       cut.push(
@@ -49,7 +49,7 @@ export function buildLand(world, hole, terrain, grass) {
   const ground = geometry(pos, faces)
   ground.setAttribute('cut', new T.Float32BufferAttribute(cut, 4))
   const grassMat = new T.ShaderMaterial({
-    uniforms: { grass: { value: grass } },
+    uniforms: { quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
     vertexShader: `
       attribute vec4 cut;
       varying vec3 p, norm;
@@ -61,7 +61,7 @@ export function buildLand(world, hole, terrain, grass) {
     fragmentShader:
       grain +
       `
-      uniform sampler2D grass;
+      uniform bool quarry; uniform sampler2D grass;
       varying vec3 p,norm;
       varying vec4 mask;
       float insideCut(float v){
@@ -98,6 +98,13 @@ export function buildLand(world, hole, terrain, grass) {
         col*=1.+(detail-.22)*mix(.68,.31,green)+.11*stipple*exp(-d*.07);
         col*=.94+.08*noise(q*.77)+.038*fleck;
         col+=vec3(.122,.091,.015)*smoothstep(-54.,-12.,q.x)*(1.-smoothstep(-18.,4.,q.x))*fringe;
+        if(quarry && norm.y<.8){
+          vec2 rock=vec2(q.y*.48+q.x*.23,p.y*.86-.04*q.y);
+          float strata=noise(rock*vec2(.4,3.));
+          float split=step(.85,fract(p.y*.45+.15*strata));
+          vec3 granite=mix(vec3(.22,.24,.26),vec3(.76,.62,.48),sun*.58+strata*.3);
+          col=mix(col,granite*(.9+.22*fleck-.23*split),1.-smoothstep(.49,.8,norm.y));
+        }
         gl_FragColor=vec4(haze(col,d),1.);
       }`,
   })

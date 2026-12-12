@@ -153,7 +153,7 @@ Use case: stylized-concept. Premium panoramic 2.6:1 wide landscape background pa
 
 The third cabinet is a 3D coastal golf game. Run `npm start`, open the printed arcade address, and choose **Tideline Links**. The Coastal Nine has three par threes, three par fours, and three par fives. Switchback Quarry offers a shortcut over a ridge, Needle Point drops from a bluff over water, and Breaker’s Stair climbs through several fairway levels.
 
-The default **Tideline Links** round opens with **Stormbreak Cove**, a 155-yard par 3. Finish the hole and choose **Next hole** for **The Narrows**, a 365-yard par 4. Take the broad inland fairway to the left or carry the inlet to the shelf right of the central sand. Either hole can also be played individually. The clubhouse scorecard previews holes 3–9, which are still in design. The original nine remain available separately as **Coastal Nine**.
+The default **Tideline Links** round opens with **Stormbreak Cove**, a 155-yard par 3. Finish the hole and choose **Next hole** for **The Narrows**, a 365-yard par 4. Take the broad inland fairway to the left or carry the inlet to the shelf right of the central sand. Continue through the open holes in scorecard order, or choose any one for practice. The clubhouse scorecard shows the full routing. The original nine remain available separately as **Coastal Nine**.
 
 At Stormbreak Cove, the broad left shoulder catches shorter carries. The pin sits on a narrower shelf to the right. Watch the fescue and flag for wind before setting your line. The power tick accounts for elevation, so allow for wind yourself. The course builder opens a copy of the Coastal Nine when the showcase is selected.
 

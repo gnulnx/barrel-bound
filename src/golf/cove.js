@@ -1,3 +1,4 @@
+import { survey, surveys, hump } from './headland.js'
 import { isNarrows, narrowsShore, narrowsCuts } from './narrows.js'
 // Stormbreak is measured in yards, with mean high water at zero. The coast is
 // surveyed south to north. Each pair is [distance north of the tee, easting].
@@ -81,8 +82,12 @@ function coast(stations) {
 }
 export const coveEdge = coast(coveShore),
   narrowsEdge = coast(narrowsShore)
-export const isCoastal = (h) => isCove(h) || isNarrows(h)
-export const cutsFor = (h) => (isNarrows(h) ? narrowsCuts : { greenRadius, apronRadius })
+for (const plan of surveys.values()) {
+  const end = plan.pin[1]+145
+  plan.edge=coast(plan.shore ?? [[-100,205],[end,205]])
+}
+export const isCoastal = (h) => !!survey(h) || isCove(h) || isNarrows(h)
+export const cutsFor = (h) => survey(h) ?? (isNarrows(h) ? narrowsCuts : { greenRadius, apronRadius })
 export const isCove = (h) => h.layout === 'stormbreak'
 export function greenRadius(x, z) {
   const u = (x + 12) / 19
@@ -130,7 +135,28 @@ function narrowsTerrain(hole) {
   }
   return { edge: narrowsEdge, landEdge, height, surface: height, ...narrowsCuts }
 }
+function headlandTerrain(hole, plan) {
+ const {edge,apronRadius,greenRadius,at,bank,pin}=plan
+ const landEdge=(x,z)=>Math.min(edge.shoreAt(z)-x,z-edge.landEnd(x))
+ const [px,end]=pin
+ const top=at(end).y
+ function height(x,z){
+  if(landEdge(x,z)<0)return 0
+  const n=-z,row=at(n),d=x-row.x
+  const rough=ease((Math.abs(d)-row.w)/35)
+  const u=x-px,v=n-end
+  const green=top+.037*v+.03*u+.65*hump((u+9)/7,(v-4)/6)
+  const hills=rough*(6+4*Math.sin(x*.068+n*.04)+3*Math.cos(n*.066-x*.04))
+  const undulation=1.1*Math.sin(x*.104+n*.06)+.78*Math.cos(n*.108-x*.06)
+  let y=row.y+(undulation+hills+(bank?.(x,n)??0))*ease((Math.hypot(x,z)-7)/18)
+  y+=(green-y)*(1-ease((greenRadius(x,z)-1)/.7))
+  for(const b of hole.bunkers)y-=1.1*(1-ease((sandRadius(x,z,b)-.48)/.67))
+  return y
+ }
+ return {edge,landEdge,height,surface:height,greenRadius,apronRadius,plan}
+}
 export function coveTerrain(hole) {
+  if(survey(hole))return headlandTerrain(hole,survey(hole))
   if (isNarrows(hole)) return narrowsTerrain(hole)
   function landEdge(x, z) {
     return Math.min(coveEdge.shoreAt(z) - x, z + 250)

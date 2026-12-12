@@ -92,7 +92,8 @@ function switchScreen(s) {
 }
 function selectCourses(id = 'tideline') {
   courses = [
-    { id: 'tideline', course: tideline }, { id: 'narrows', course: narrowsPractice },
+    { id: 'tideline', course: tideline },
+    ...tideline.holes.slice(2).map(h=>({id:h.layout,course:{name:h.name+' · Practice',holes:[h]}})), { id: 'narrows', course: narrowsPractice },
     { id: 'stormbreak', course: stormbreak }, { id: 'stock', course: coastalNine }, ...library(),
   ]
   $('courses').replaceChildren(
@@ -112,7 +113,13 @@ $('courses').onchange = () => {
   let details = count + (count === 1 ? ' hole' : ' holes') + '  ·  Par ' +
     course.holes.reduce((a, h) => a + h.par, 0)
   if (course === tideline) {
-    hint = 'Play Stormbreak Cove and The Narrows. Holes 3–9 are on the drawing board.'
+    hint = count === 9 ? 'Walk the full headland from Stormbreak Cove to Home Sound.' : 'Play the first '+count+' holes through '+course.holes.at(-1).name+'.'
+  } else if(featured && tideline.holes.indexOf(course.holes[0])>=2){
+    const h=course.holes[0], num=tideline.holes.indexOf(h)+1
+    const [a,b]=h.name.split(' ')
+    title=a+'<br><em>'+b+'</em>'
+    hint=document.querySelectorAll('#routeCard tbody tr')[num-1].lastElementChild.textContent
+    details='Hole 0'+num+'  ·  '+Math.round(distance(h.tee,h.pin))+' yd  ·  Par '+h.par
   } else if (course === narrowsPractice) {
     title = 'The<br><em>Narrows</em>'
     hint = 'Choose between the inland ridge and the carry across the bay.'
@@ -127,7 +134,9 @@ $('courses').onchange = () => {
   document.querySelector('.clubhouse .hint').textContent = hint
   $('details').textContent = details
 }
-selectCourses()
+const countOpen=tideline.holes.length
+document.querySelector('#routeCard tfoot tr').lastElementChild.textContent=countOpen===9?'All nine holes open for play':'Holes 1–'+countOpen+' open for play · '+(countOpen+1)+'–9 planned'
+selectCourses(new URLSearchParams(location.search).get('practice') || 'tideline')
 $('routing').onclick = () => $('routeCard').showModal()
 function closeDialog() {
   if (modal.open) modal.close()
@@ -328,7 +337,7 @@ function refresh(reset = true) {
   readout()
   $('courseLabel').textContent = isCoastal(h) ? 'TIDELINE LINKS  /  MAINE' : course.name.toUpperCase()
   $('holeLabel').textContent = h.name
-  $('holeStats').textContent = course.holes.length === 1 && h.layout === 'narrows' ? 'HOLE 02  /  PRACTICE  ·  PAR 4' :
+  $('holeStats').textContent = course.holes.length === 1 && isCoastal(h) ? 'HOLE 0'+(tideline.holes.findIndex(p=>p.layout===h.layout)+1)+'  /  PRACTICE  ·  PAR '+h.par :
     'HOLE ' +
     String(round.hole + 1).padStart(2, '0') +
     ' / ' +

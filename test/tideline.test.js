@@ -19,10 +19,10 @@ function play(round, degrees, ms) {
   return takeShot(course, round, { aim: aim + (degrees * Math.PI) / 180, club, power, timing: 0 })
 }
 
-test('Tideline plays the two open holes in order, with both lines through to the cup', () => {
+test('Tideline plays the opening pair in order, with both lines through to the cup', () => {
   assert.ok(validCourse(course))
   assert.deepEqual(
-    course.holes.map((h) => h.name),
+    course.holes.slice(0, 2).map((h) => h.name),
     ['Stormbreak Cove', 'The Narrows'],
   )
   for (const [angle, yards, iron, offset, approach, putt] of [
@@ -47,7 +47,7 @@ test('Tideline plays the two open holes in order, with both lines through to the
     assert.equal(play(round, 0, putt).club, 5)
     assert.deepEqual(round.players[0].scores, [2, 3])
     nextHole(course, round)
-    assert.equal(round.stage, 'finished')
+    assert.equal(round.hole, 2)
   }
 })
 
@@ -100,4 +100,39 @@ test('the scouting pass frames both fairways on either side of the sand cut', ()
       }
     }
   }
+})
+
+// Angles relative to the pin, with the same 8 mph crosswind on every tee.
+const lines = {
+  quarry: [
+    [11, 100],
+    [-3, 100],
+    [0, 16],
+  ],
+}
+test('each headland survey plays through to the next tee or final card', () => {
+  const r = newRound(course)
+  r.hole = 2
+  r.players[0].ball = { ...course.holes[2].tee }
+  for (const h of course.holes.slice(2)) {
+    assert.equal(course.holes[r.hole], h)
+    assert.equal(lie(h, h.tee), 'Tee')
+    assert.equal(lie(h, h.pin), 'Green')
+    r.wind = { heading: Math.PI / 2, mph: 8 }
+    const { height } = createTerrain(h)
+    for (const [angle, power, override] of lines[h.layout]) {
+      const p = r.players[0].ball
+      const rise = height(h.pin.x, h.pin.z) - height(p.x, p.z)
+      const club = override ?? setupShot(h, p, rise).club
+      const shot = takeShot(course, r, {
+        aim: bearing(p, h.pin) + (angle * Math.PI) / 180,
+        power: power / 100,
+        club,
+      })
+      assert.ok(shot && !shot.water, h.name)
+    }
+    assert.deepEqual(r.players[0].ball, h.pin, h.name)
+    assert.ok(nextHole(course, r))
+  }
+  assert.equal(r.stage, 'finished')
 })

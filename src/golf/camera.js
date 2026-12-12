@@ -51,7 +51,7 @@ const bayGaze = new CatmullRomCurve3([
   V(40, 14, -344),
   V(44, 14, -362),
 ])
-export function courseCamera(eye, look, aspect, height, ball, aim, mode, progress, shot, tee, bay = false) {
+export function courseCamera(eye, look, aspect, height, ball, aim, mode, progress, shot, tee, bay = false, pin) {
   const portrait = 1 - smooth(aspect, 0.52, 1.35)
   if (mode === 'flyover') {
     const t = smooth(progress, 0, 1)
@@ -79,6 +79,12 @@ export function courseCamera(eye, look, aspect, height, ball, aim, mode, progres
   let fov = mix(46, 32, address) + portrait * (7 + 18 * address)
   let pitch = mix(0.178, 0.107, address)
   let side = 0
+  if(pin){
+    const overview=smooth(Math.hypot(origin.x-pin.x,origin.z-pin.z),25,90)
+    lift+=overview*mix(1.1,2.3,address)
+    pitch+=overview*.074
+    fov+=address*6
+  }
   if (bay) {
     const overview = smooth(Math.hypot(origin.x - 44, origin.z + 362), 22, 82)
     side = 2.0 * address
@@ -116,4 +122,19 @@ export function courseCamera(eye, look, aspect, height, ball, aim, mode, progres
   const span = Math.hypot(back, side)
   look.set(ball.x, eye.y - extra - span * Math.tan(pitch), ball.z)
   return fov
+}
+
+// Survey shots use independent camera and target tracks in yards above ground.
+export function headlandPass({plan,height}){
+ const eyePath=new CatmullRomCurve3(plan.flight.map(([x,y,n])=>V(x,height(x,-n)+y,-n)))
+ const targetPath=new CatmullRomCurve3(plan.flight.map(([,,,x,n])=>V(x,height(x,-n),-n)))
+ function pass(eye,look,progress,aspect){
+   const t=smooth(progress,0,1),portrait=1-smooth(aspect,.52,1.35)
+   eyePath.getPoint(t,eye)
+   targetPath.getPoint(t,look)
+   eye.y+=portrait*smooth(t,0,.3)*48
+   return 38+smooth(t,0,.3)*16+portrait*20
+ }
+ pass.pin=plan.hole.pin
+ return pass
 }
