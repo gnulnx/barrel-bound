@@ -55,7 +55,7 @@ function skyline(world, bay, inland) {
         2 * Math.sin(a * 65) +
         r() * 2.6 -
         (a > 0.36 && a < 1.25 ? 15 : 0)
-      p.push(x, -2, z, x, Math.max(-1, y), z)
+      p.push(x, inland?-780:-2, z, x, Math.max(-1, y), z)
       const k = i * 2
       if (i) idx.push(k - 2, k, k - 1, k - 1, k, k + 1)
     }
@@ -152,7 +152,7 @@ export function buildCove(world, hole, terrain, grass) {
   const sky = skyline(world, bay || terrain.plan,terrain.plan && !terrain.plan.shore)
   const chart = surfChart()
   const uniforms = { t: { value: 0 }, breeze: { value: new T.Vector2() }, ball: { value: V() } }
-  const rim = buildLand(world, hole, terrain, grass)
+  const rim = buildLand(world, hole, terrain, grass, uniforms.t)
   if(!terrain.plan || terrain.plan.shore)granite(
     world,
     rim,

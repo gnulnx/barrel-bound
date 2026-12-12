@@ -20,6 +20,48 @@ export function landmarks(world, terrain) {
     world.add(g)
     return g
   }
+  const cream = paint('#ffe4ae'),
+    red = paint('#bd3b20'),
+    glass = paint('#203b45')
+  function cottage(x, n, scale, angle, wall = red, roof = iron) {
+    const g = site(x, n)
+    g.scale.setScalar(scale)
+    g.rotation.y = angle
+    box(g, stone, 0, -2.1, 0, 13, 5, 8)
+    box(g, wall, 0, 3, 0, 13, 6, 8)
+    for (const s of [-1, 1]) {
+      box(g, roof, 0, 7.23, s * 2.28, 14.5, 0.52, 5.7).rotation.x = s * 0.55
+      box(g, cream, s * 6.42, 6, 0, 0.31, 5.6, 5.6).rotation.x = 0.785
+      box(g, cream, s * 6.46, 3, 4, 0.36, 6, 0.36)
+      for (let i = -2; i <= 2; i++) {
+        const xx = i * 2.5
+        box(g, cream, xx, 3, s * 4.02, 1.74, 2.83, 0.16)
+        box(g, glass, xx, 3, s * 4.12, 1.42, 2.48, 0.1)
+        box(g, cream, xx, 3, s * 4.2, 0.1, 2.5, 0.08)
+        box(g, cream, xx, 3, s * 4.2, 1.5, 0.1, 0.08)
+      }
+    }
+    box(g, red, 4, 8, 1, 1.1, 5, 1.3)
+    return g
+  }
+  if (plan.layout === 'bog') {
+    cottage(34, 194, 1.45, -0.52)
+    cottage(-85, 268, 1, 0.4)
+    cottage(-26, 489, 0.85, 0.27)
+    for (const [x, n] of [
+      [-27, 101],
+      [26, 101],
+      [-30, 354],
+      [42, 348],
+    ]) {
+      for (let i = -6; i <= 6; i++) {
+        box(world, wood, x, 0.44, -n + i * 2, 2.4, 0.29, 1.96)
+        if (!(i % 2)) for (const s of [-1, 1]) box(world, iron, x + s, 1, -n + i * 2, 0.22, 3, 0.22)
+      }
+      box(world, red, x, 1.9, -n, 2, 3, 3)
+      box(world, cream, x, 3.43, -n, 2.6, 0.29, 3.6)
+    }
+  }
   if (plan.layout === 'quarry') {
     // Abandoned stiff-leg derrick and a stack of split paving blocks.
     const g = site(-12, 110)

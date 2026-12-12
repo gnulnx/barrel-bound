@@ -146,11 +146,15 @@ function headlandTerrain(hole, plan) {
   const rough=ease((Math.abs(d)-row.w)/35)
   const u=x-px,v=n-end
   const green=top+.037*v+.03*u+.65*hump((u+9)/7,(v-4)/6)
-  const hills=rough*(6+4*Math.sin(x*.068+n*.04)+3*Math.cos(n*.066-x*.04))
+  const hills=(plan.layout==="bog"?.27:1)*rough*(6+4*Math.sin(x*.068+n*.04)+3*Math.cos(n*.066-x*.04))
   const undulation=1.1*Math.sin(x*.104+n*.06)+.78*Math.cos(n*.108-x*.06)
   let y=row.y+(undulation+hills+(bank?.(x,n)??0))*ease((Math.hypot(x,z)-7)/18)
   y+=(green-y)*(1-ease((greenRadius(x,z)-1)/.7))
   for(const b of hole.bunkers)y-=1.1*(1-ease((sandRadius(x,z,b)-.48)/.67))
+  for(const w of hole.water){
+    const depth=Math.hypot((x-w.x)/w.rx,(z-w.z)/w.rz)
+    y*=ease((depth-1)/.19)
+  }
   return y
  }
  return {edge,landEdge,height,surface:height,greenRadius,apronRadius,plan}

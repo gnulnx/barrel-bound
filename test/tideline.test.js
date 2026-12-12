@@ -104,6 +104,12 @@ test('the scouting pass frames both fairways on either side of the sand cut', ()
 
 // Angles relative to the pin, with the same 8 mph crosswind on every tee.
 const lines = {
+  bog: [
+    [-11, 93],
+    [1, 92, 1],
+    [-5, 85],
+    [0, 22],
+  ],
   quarry: [
     [11, 100],
     [-3, 100],

@@ -5,7 +5,7 @@ import { grain } from './cove-water.js'
 
 // Sample the putting surface and the cliff cap along exactly the same rim.
 // Densify the rows around sharp corners instead of rounding off the inlets.
-export function buildLand(world, hole, terrain, grass) {
+export function buildLand(world, hole, terrain, grass,clock) {
   const {
     height,
     greenRadius,
@@ -49,7 +49,7 @@ export function buildLand(world, hole, terrain, grass) {
   const ground = geometry(pos, faces)
   ground.setAttribute('cut', new T.Float32BufferAttribute(cut, 4))
   const grassMat = new T.ShaderMaterial({
-    uniforms: { quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
+    uniforms: {clock,bog:{value:hole.layout==='bog'},quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
     vertexShader: `
       attribute vec4 cut;
       varying vec3 p, norm;
@@ -61,7 +61,7 @@ export function buildLand(world, hole, terrain, grass) {
     fragmentShader:
       grain +
       `
-      uniform bool quarry; uniform sampler2D grass;
+      uniform float clock; uniform bool bog; uniform bool quarry; uniform sampler2D grass;
       varying vec3 p,norm;
       varying vec4 mask;
       float insideCut(float v){
@@ -98,6 +98,14 @@ export function buildLand(world, hole, terrain, grass) {
         col*=1.+(detail-.22)*mix(.68,.31,green)+.11*stipple*exp(-d*.07);
         col*=.94+.08*noise(q*.77)+.038*fleck;
         col+=vec3(.122,.091,.015)*smoothstep(-54.,-12.,q.x)*(1.-smoothstep(-18.,4.,q.x))*fringe;
+        if(bog && p.y<.3){
+          float ripple=noise(vec2(q.x*.62,q.y*4.+clock*.59));
+          vec3 pond=mix(vec3(.11,.29,.31),vec3(.63,.8,.81),ripple);
+          float raft=noise(q*.077)+noise(q*.45)*.24;
+          vec3 berries=mix(vec3(.51,.047,.093),vec3(.97,.29,.13),noise(q*5.));
+          col=mix(pond,berries,smoothstep(.51,.59,raft));
+          col+=vec3(.38,.3,.1)*smoothstep(.76,.89,ripple);
+        }
         if(quarry && norm.y<.8){
           vec2 rock=vec2(q.y*.48+q.x*.23,p.y*.86-.04*q.y);
           float strata=noise(rock*vec2(.4,3.));

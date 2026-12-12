@@ -179,7 +179,7 @@ export function fescue(world, terrain, hole, uniforms) {
   function tuft(x, z, size, count) {
     const y = terrain.height(x, z) - 0.075,
       ochre = r()
-    if (terrain.landEdge(x, z) <= 0 || y < 0) return
+    if (terrain.landEdge(x, z) <= 0 || y < .29) return
     for (let j = 0; j < count; j++) {
       const a = r() * TAU,
         dx = Math.cos(a),
