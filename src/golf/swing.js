@@ -3,20 +3,37 @@ const BACKSWING_MS = 1350
 export const STRIKE_MS = 530
 const FOLLOW_THROUGH_MS = 210
 
+// The putter meter measures backswing, not a percentage of the 24-yard club.
+// Keep short strokes proportional and leave room above the target for pace.
+// Near the club limit only the upper half compresses.
+export function puttMeter(yards, range) {
+  const target = Math.max(0.001, Math.min(1, yards / range))
+  return { target, maximum: Math.min(1, 2 * target), suggested: target === 1 ? 1 : 0.5 }
+}
+
+function shotPower(pull, meter) {
+  if (!meter || meter.target === 1) return pull
+  if (pull <= 0.5) return 2 * pull * meter.target
+  return meter.target + (2 * pull - 1) * (meter.maximum - meter.target)
+}
+
 export function swingTiming(swing, now) {
   const elapsed = Math.max(0, now - swing.start)
   if (swing.phase === 'power') {
-    const power = Math.min(1, elapsed / BACKSWING_MS) ** 1.4
+    const progress = Math.min(1, elapsed / BACKSWING_MS)
+    const pull = swing.meter ? progress : progress ** 1.4
     return {
-      power,
-      position: CENTER + (1 - CENTER) * power,
+      pull,
+      power: shotPower(pull, swing.meter),
+      position: CENTER + (1 - CENTER) * pull,
       expired: elapsed > BACKSWING_MS + 220,
     }
   }
   const error = Math.max(-1, Math.min(1, (elapsed - STRIKE_MS) / FOLLOW_THROUGH_MS))
+  const travel = (1 - CENTER) * (swing.pull ?? swing.power)
   const position =
     elapsed <= STRIKE_MS
-      ? CENTER + Math.max(0.25, (1 - CENTER) * swing.power) * (1 - elapsed / STRIKE_MS)
+      ? CENTER + (swing.meter ? travel : Math.max(0.25, travel)) * (1 - elapsed / STRIKE_MS)
       : CENTER * (1 - error)
   return { error, position, expired: elapsed > STRIKE_MS + FOLLOW_THROUGH_MS }
 }

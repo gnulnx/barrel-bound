@@ -1,5 +1,5 @@
 import { roundDisplay, clubPicker } from './display.js'
-import { playbackFraction, CENTER, swingTiming, STRIKE_MS } from './swing.js'
+import { playbackFraction, CENTER, puttMeter, swingTiming, STRIKE_MS } from './swing.js'
 import { createScene, HOLE_FLYOVER_MS } from './scene.js'
 import { isCoastal } from './cove.js'
 import { tideline, coastalNine, distance, lie, bearing } from './course.js'
@@ -31,6 +31,7 @@ let courses = [],
   flyoverStart = null,
   loadedHole = -1,
   swingState = null,
+  puttScale = null,
   suggestedPower = 1
 let socket = null,
   seat = -1,
@@ -296,7 +297,10 @@ function suggestPower() {
   const { ball } = player(), h = hole()
   const rise = scene.elevationAt(h.pin) - scene.elevationAt(ball)
   const yards = playingDistance(distance(ball, h.pin), rise, clubs[club])
-  suggestedPower = Math.max(.03, Math.min(1, yards / range(h, ball, clubs[club])))
+  const full = range(h, ball, clubs[club])
+  const puttYards = playingDistance(distance(ball, h.pin), rise, clubs[5])
+  puttScale = puttMeter(puttYards, range(h, ball, clubs[5]))
+  suggestedPower = club === 5 ? puttScale.suggested : Math.max(.03, Math.min(1, yards / full))
   $('powerTarget').style.left = (CENTER + (1 - CENTER) * suggestedPower) * 100 + '%'
 }
 function readout() {
@@ -309,10 +313,12 @@ function readout() {
   const direction = compass[(Math.round(wind.heading * 4 / Math.PI) + 8) % 8]
   $('wind').textContent = wind.mph + ' mph toward ' + direction
   $('windArrow').style.transform = 'rotate(' + (wind.heading - aim) + 'rad)'
-  bag.select(club,clubs.map(c=>range(hole(),player().ball,c)))
-  if(!flight){
-    const ball=player().ball,h=hole()
-    const yards=range(h,ball,clubs[club])
+  if (!flight) {
+    const ball = player().ball, h = hole()
+    const ranges = clubs.map(c => range(h, ball, c))
+    ranges[5] *= puttScale.maximum
+    bag.select(club, ranges)
+    const yards = ranges[club]
     chart.aim(h,ball,aim,yards,club===5)
     $('radar').setAttribute('aria-label',club===5?'Green with downhill arrows and straight putt line':'Full '+clubs[club].name+' line, '+Math.round(yards)+' yards without wind')
   }
@@ -457,7 +463,7 @@ function animate(now) {
     const timing = swingTiming(swingState, now)
     if (timing.expired) resetSwing('Timing window missed. Start again.')
     else if (!ownTurn() || modal.open) resetSwing()
-    else updateSwing(timing.position, timing.power ?? swingState.power)
+    else updateSwing(timing.position, timing.pull ?? swingState.pull)
   }
   const shot = flight?.shot
   const elapsed = flight ? Math.max(0, now - flight.start) : -1
@@ -499,7 +505,7 @@ $('help').onclick = () =>
     'SHOT CONTROLS',
     'How to play',
     para(
-      'Press F for full screen and H to hide or restore the controls. Choose Fly over hole to scout ridges, valleys, hazards, and the green. The elevation readout compares the ball and pin. The gold line shows full club range from this lie in still air. Allow for wind, elevation and rollout. Arrows on the putting map point downhill. Aim high on the slope and watch your pace. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power.',
+      'Press F for full screen and H to hide or restore the controls. Choose Fly over hole to scout ridges, valleys, hazards, and the green. The elevation readout compares the ball and pin. The gold line shows full club range from this lie in still air. Allow for wind, elevation and rollout. Arrows on the putting map point downhill. Aim high on the slope and watch your pace. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power. On putts, halfway back is the suggested pace unless the putter is at its limit. Read the break yourself.',
     ),
     [
       [
@@ -515,7 +521,7 @@ function swing() {
   if (!ownTurn() || modal.open || swingState?.input) return
   const now = performance.now()
   if (!swingState) {
-    swingState = { phase: 'power', start: now }
+    swingState = { phase: 'power', start: now, meter: club === 5 ? puttScale : null }
     updateControls()
     updateSwing(CENTER, 0)
     return
@@ -523,9 +529,11 @@ function swing() {
   const timing = swingTiming(swingState, now)
   if (timing.expired) return resetSwing('Timing window missed. Start again.')
   if (swingState.phase === 'power') {
-    const power = Math.max(.01, timing.power)
-    swingState = { phase: 'strike', start: now, power }
-    updateSwing(swingTiming(swingState, now).position, power)
+    const { meter } = swingState
+    const pull = Math.max(.01, timing.pull)
+    const power = meter ? Math.max(.001, timing.power) : pull
+    swingState = { phase: 'strike', start: now, power, pull, meter }
+    updateSwing(swingTiming(swingState, now).position, pull)
     return
   }
   const input = { type: 'swing', aim, club, power: swingState.power, timing: timing.error }

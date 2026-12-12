@@ -189,7 +189,7 @@ export function yardageMap(canvas) {
       r = Math.max(...xs),
       t = Math.min(...zs),
       b = Math.max(...zs)
-    const pad = putting ? 4 : 16
+    const pad = putting ? Math.min(4, Math.max(.8, distance(ball,hole.pin))) : 16
     const scale = Math.min((w - 24) / (r - l + pad * 2), (h - 38) / (b - t + pad * 2))
     view = { scale, ox: w / 2 - ((r + l) * scale) / 2, oz: h / 2 - ((b + t) * scale) / 2 }
     drawMap(paper, hole, null, false, view)
@@ -275,7 +275,7 @@ export function yardageMap(canvas) {
     spot(ball, 5, 'white')
     // Leave the course clear at the top and bottom of the frame.
     const yards = shot ? distance(start, ball) : range
-    const text = (shot && yards < 10 ? yards.toFixed(1) : Math.round(yards)) + ' YD'
+    const text = (yards < 10 ? yards.toFixed(1) : Math.round(yards)) + ' YD'
     ctx.font = 'bold 13px monospace'
     ctx.fillStyle = ink
     ctx.fillRect(4, h - 22, ctx.measureText(text).width + 14, 19)

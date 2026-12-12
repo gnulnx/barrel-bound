@@ -30,6 +30,7 @@ export function roundDisplay(game, toggle) {
 }
 
 export function clubPicker(button, list, clubs, choose) {
+  const yardage = yards => (yards < 10 ? yards.toFixed(1) : Math.round(yards)) + ' yd'
   const items = clubs.map(({ name, yards }, index) => {
     const option = document.createElement('button')
     const range = document.createElement('span')
@@ -77,10 +78,10 @@ export function clubPicker(button, list, clubs, choose) {
       button.value = index
       button.dataset.kind = index < 2 ? 'wood' : index === 5 ? 'putter' : 'iron'
       button.querySelector('#clubName').textContent = clubs[index].name
-      button.querySelector('#clubRange').textContent = Math.round(ranges[index]) + ' yd'
+      button.querySelector('#clubRange').textContent = yardage(ranges[index])
       items.forEach((item, i) => {
         item.setAttribute('aria-pressed', String(index === i))
-        item.lastElementChild.textContent = Math.round(ranges[i]) + ' yd'
+        item.lastElementChild.textContent = yardage(ranges[i])
       })
     },
   }
