@@ -49,7 +49,7 @@ export function buildLand(world, hole, terrain, grass,clock) {
   const ground = geometry(pos, faces)
   ground.setAttribute('cut', new T.Float32BufferAttribute(cut, 4))
   const grassMat = new T.ShaderMaterial({
-    uniforms: {clock,bog:{value:hole.layout==='bog'},quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
+    uniforms: {clock,hayfield:{value:hole.layout==="hayfield"},bog:{value:hole.layout==='bog'},quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
     vertexShader: `
       attribute vec4 cut;
       varying vec3 p, norm;
@@ -61,7 +61,7 @@ export function buildLand(world, hole, terrain, grass,clock) {
     fragmentShader:
       grain +
       `
-      uniform float clock; uniform bool bog; uniform bool quarry; uniform sampler2D grass;
+      uniform bool hayfield; uniform float clock; uniform bool bog; uniform bool quarry; uniform sampler2D grass;
       varying vec3 p,norm;
       varying vec4 mask;
       float insideCut(float v){
@@ -78,6 +78,7 @@ export function buildLand(world, hole, terrain, grass,clock) {
         float stipple=hash(floor(q*245.))-.5;
         float sun=smoothstep(-.23,.6,slope);
         vec3 rough=mix(vec3(.16,.31,.18),vec3(.79,.57,.23),.14*fleck+mottle);
+        if(hayfield)rough=mix(rough,vec3(.92,.65,.21),.39+.25*mottle+.08*sin(q.x*1.3+.2*q.y));
         rough*=.72+.54*mottle;
         float band=sin((p.z*.77+p.x*.56+.42*sin(p.x*.33))*(p.z < -70. ? 1. : 3.6));
         vec3 fair=mix(vec3(.18,.425,.20),vec3(.46,.60,.184),mottle)+.041*smoothstep(-.12,.12,band);

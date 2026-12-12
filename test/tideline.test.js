@@ -104,6 +104,11 @@ test('the scouting pass frames both fairways on either side of the sand cut', ()
 
 // Angles relative to the pin, with the same 8 mph crosswind on every tee.
 const lines = {
+  hayfield: [
+    [-10, 100],
+    [-3, 91],
+    [0, 29],
+  ],
   kettle: [
     [-3, 82],
     [0, 39],

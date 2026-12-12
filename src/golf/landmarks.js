@@ -91,6 +91,46 @@ export function landmarks(world, terrain) {
       [-28, 202],
       [-52, 194],
     ])
+  if (plan.layout === 'hayfield') {
+    cottage(41, 177, 1.12, -0.38)
+    cottage(71, 194, 0.86, -0.57, cream)
+    const silo = site(55, 181)
+    rod(silo, stone, V(0, -6, 0), V(0, 17, 0), 4, 4, 20)
+    addMesh(silo, new T.SphereGeometry(4.02, 18, 12), iron, 0, 17, 0)
+    for (let j = 1; j < 6; j++) rod(silo, iron, V(0, j * 3, 0), V(0, j * 3 + 0.16, 0), 4.06, 4.06, 20)
+    birches([
+      [-72, 175],
+      [-59, 197],
+      [92, 169],
+      [88, 320],
+      [-6, 355],
+      [22, 438],
+    ])
+    const hay = paint('#dc973c')
+    for (let i = 0; i < 46; i++) {
+      const n = 33 + r() * 288,
+        x = plan.at(n).x + (i % 2 ? 1 : -1) * (40 + r() * 49)
+      const g = site(x, n)
+      g.rotation.y = r() * 3
+      rod(g, hay, V(-1.7, 1.28, 0), V(1.7, 1.28, 0), 1.58, 1.58, 18).castShadow = true
+      for (const s of [-1, 1]) rod(g, wood, V(s, 1.28, 0), V(s + 0.08, 1.28, 0), 1.6, 1.6, 18)
+    }
+    const wall = new T.InstancedMesh(cube, stone, 320)
+    const obj = new T.Object3D()
+    for (let i = 0; i < 160; i++) {
+      const x = (i - 80) * 1.47,
+        n = 185 + 0.14 * x
+      for (let k = 0; k < 2; k++) {
+        obj.position.set(x + 0.53 * k, height(x, -n) - 1.4 + 1.08 * k, -n)
+        obj.scale.set(1.5, 1.42 + r() * 0.28, 2.8 + r() * 0.45)
+        obj.rotation.set(r() * 0.18, 0.12 + r() * 0.15, r() * 0.12)
+        obj.updateMatrix()
+        wall.setMatrixAt(i * 2 + k, obj.matrix)
+      }
+    }
+    wall.castShadow = true
+    world.add(wall)
+  }
   if (plan.layout === 'bog') {
     cottage(34, 194, 1.45, -0.52)
     cottage(-85, 268, 1, 0.4)
