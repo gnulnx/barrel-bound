@@ -203,7 +203,7 @@ export function buildCove(world, hole, terrain, grass) {
   else if (!bay) station(world)
   else rescueStation(world, terrain)
   const sail = bay ? schooner(world) : null
-  const animateBirds = gulls(world)
+  const animateBirds = terrain.plan && !terrain.plan.shore ? ()=>{} : gulls(world)
   return {
     dispose,
     update(time, wind, camera, ball) {

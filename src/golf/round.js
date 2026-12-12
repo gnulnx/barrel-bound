@@ -226,7 +226,9 @@ export function takeShot(course, r, input) {
     z: from.z - Math.cos(direction) * length,
   }
   const wind = windAt(r),
-    drift = length * clubs[club].loft * wind.mph * 0.032
+    // In the hollow only the exposed portion above the spruce canopy catches wind.
+    exposure = h.layout==='kettle' ? Math.min(1,.12+.66*Math.max(0,-from.z<45?1:length*clubs[club].loft/45)) : 1,
+    drift = length * clubs[club].loft * wind.mph * 0.032 * exposure
   target.x += Math.sin(wind.heading) * drift
   target.z -= Math.cos(wind.heading) * drift
   const terrain = createTerrain(h)

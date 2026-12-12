@@ -44,6 +44,53 @@ export function landmarks(world, terrain) {
     box(g, red, 4, 8, 1, 1.1, 5, 1.3)
     return g
   }
+  // Clusters of autumn birch, with broken white bark and gold leaf crowns.
+  function birches(groups) {
+    const leaves = new T.IcosahedronGeometry(1, 2)
+    const vertices = leaves.attributes.position
+    for (let i = 0; i < vertices.count; i++) {
+      const v = new T.Vector3().fromBufferAttribute(vertices, i)
+      const k = 0.93 + 0.17 * Math.sin(42 * v.x + 17 * v.y) * Math.cos(32 * v.z)
+      vertices.setXYZ(i, v.x * k, v.y * k, v.z * k)
+    }
+    leaves.computeVertexNormals()
+    const palette = ['#d67822', '#dca82b', '#edbd48', '#b9471e', '#9c6421'].map((c) => new T.Color(c))
+    const crowns = new T.InstancedMesh(leaves, paint('#ffffff'), groups.length * 40)
+    const dummy = new T.Object3D()
+    let index = 0
+    for (const [cx, n] of groups)
+      for (let i = 0; i < 5; i++) {
+        const x = cx + r() * 10 - 5,
+          z = -n + r() * 10 - 5,
+          y = height(x, z),
+          h = 9 + r() * 7
+        rod(world, cream, V(x, y - 1, z), V(x + 0.5, y + h, z), 0.24, 0.07, 6)
+        const color = palette[Math.floor(r() * palette.length)]
+        for (let j = 0; j < 8; j++) {
+          const a = j * 2.4,
+            s = 1.4 + r() * 1.6
+          dummy.position.set(x + 0.5 + Math.sin(a) * 1.9, y + h - 4 + j * 0.7, z + Math.cos(a) * 1.8)
+          dummy.scale.set(s, s * 1.37, s)
+          dummy.rotation.y = a
+          dummy.updateMatrix()
+          crowns.setMatrixAt(index, dummy.matrix)
+          crowns.setColorAt(index++, color.clone().multiplyScalar(0.64 + r() * 0.54))
+        }
+      }
+    crowns.castShadow = true
+    world.add(crowns)
+  }
+  if (plan.layout === 'kettle')
+    birches([
+      [-21, 50],
+      [32, 76],
+      [27, 89],
+      [-38, 148],
+      [-43, 164],
+      [23, 190],
+      [-28, 202],
+      [-52, 194],
+    ])
   if (plan.layout === 'bog') {
     cottage(34, 194, 1.45, -0.52)
     cottage(-85, 268, 1, 0.4)

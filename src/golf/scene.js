@@ -141,7 +141,7 @@ export function createScene(canvas) {
     const dot=addMesh(aimDots,new T.CircleGeometry(.045+i*.011,14),dotMat,0,0,-1.45-i*.85)
     dot.rotation.x=-Math.PI/2
   }
-  let pass,bay, tee, renderShot, cove, pinGroup, world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, addressView=0, snap=true
+  let sheltered,pass,bay, tee, renderShot, cove, pinGroup, world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, addressView=0, snap=true
   const desired=V(0,0,0), look=V(0,0,0), focus=V(0,0,0)
   const coursePoint = V(0, 0, 0), courseDirection = V(0, 0, 0)
   function clearWorld() {
@@ -163,6 +163,7 @@ export function createScene(canvas) {
     const terrain = createTerrain(hole)
     height = terrain.height
     tee = hole.tee
+    sheltered=hole.layout==="kettle"
     pass=terrain.plan && headlandPass(terrain)
     bay = isNarrows(hole)
     renderShot = shotEffects(world, height)
@@ -517,6 +518,7 @@ export function createScene(canvas) {
       ballShadow.visible=drop===0
       ballMesh.visible=drop<1
     }
+    if(sheltered)wind={...wind,mph:wind.mph*.12}
     flag.rotation.y = Math.PI / 2 - wind.heading
     if(cove) {
       // With the wind directly up or down the line, the billow of the
