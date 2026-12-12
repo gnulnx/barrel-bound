@@ -73,9 +73,12 @@ function skyline(world, bay, inland) {
   return sky
 }
 
-function station(world) {
+function station(world,terrain) {
   const beacon = new T.Group()
-  beacon.position.set(78, 8.7, -216)
+  if(terrain){
+    beacon.position.set(10,terrain.height(10,-191),-191)
+    beacon.rotation.y=Math.PI+.57
+  }else beacon.position.set(78, 8.7, -216)
   world.add(beacon)
   const chalk = paint('#ffefca'),
     roof = paint('#bd4125'),
@@ -107,6 +110,13 @@ function station(world) {
     [-19, 4],
     [11, -3],
   ]) {
+    if(terrain){
+      addMesh(beacon,new T.BoxGeometry(8,9,6),paint("#796450"),x,-7,z)
+      for(const side of [-1,1]){
+       addMesh(beacon,new T.BoxGeometry(1.1,1.6,.2),iron,x+side*2.35,3,z-3)
+       addMesh(beacon,new T.BoxGeometry(1.35,3,.2),roof,x,1.55,z-3)
+      }
+    }
     addMesh(beacon, new T.BoxGeometry(8, 8, 6), chalk, x, 1, z)
     addMesh(beacon, new T.BoxGeometry(1.2, 4, 1.2), roof, x + 2.3, 5, z)
     for (const s of [-1, 1]) {
@@ -200,6 +210,7 @@ export function buildCove(world, hole, terrain, grass) {
   spruceGrove(world, terrain, hole, uniforms)
   fescue(world, terrain, hole, uniforms)
   beachRoses(world, terrain, uniforms, hole)
+  if(hole.layout==="keeper")station(world,terrain)
   if(terrain.plan)landmarks(world,terrain)
   else if (!bay) station(world)
   else rescueStation(world, terrain)

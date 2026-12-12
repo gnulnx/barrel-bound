@@ -149,6 +149,7 @@ function headlandTerrain(hole, plan) {
   const hills=(plan.layout==="bog"?.27:1)*rough*(6+4*Math.sin(x*.068+n*.04)+3*Math.cos(n*.066-x*.04))
   const undulation=1.1*Math.sin(x*.104+n*.06)+.78*Math.cos(n*.108-x*.06)
   let y=row.y+(undulation+hills+(bank?.(x,n)??0))*ease((Math.hypot(x,z)-7)/18)
+  if(plan.layout==="keeper")y+=(30-y)*(1-ease((Math.hypot((x-10)/23,(n-191)/17)-.72)/.54))
   y+=(green-y)*(1-ease((greenRadius(x,z)-1)/.7))
   for(const b of hole.bunkers)y-=1.1*(1-ease((sandRadius(x,z,b)-.48)/.67))
   for(const w of hole.water){
