@@ -44,7 +44,7 @@ export function setupShot(h, p, rise = 0) {
   let i = clubs.findLastIndex((c) => range(h, p, c) >= playingDistance(d, rise, c))
   if (lie(h, p) === 'Green') i = 5
   const line = distance(h.tee,p)<.01 ? survey(h)?.teeAim : undefined
-  return { aim: line===undefined ? bearing(p,h.pin) : line*Math.PI/180, club: Math.max(i, 0) }
+  return { aim: bearing(p,h.pin) + (line===undefined ? 0 : Math.round(line-bearing(p,h.pin)*180/Math.PI)*Math.PI/180), club: Math.max(i, 0) }
 }
 export function newRound(course, count = 1) {
   return {

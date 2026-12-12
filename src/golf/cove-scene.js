@@ -1,4 +1,4 @@
-import {landmarks} from './landmarks.js'
+import { landmarks } from './landmarks.js'
 import { isNarrows } from './narrows.js'
 import { schooner, rescueStation } from './schooner.js'
 import * as T from 'three'
@@ -48,14 +48,14 @@ function skyline(world, bay, inland) {
       const x = Math.sin(a) * radius,
         z = -Math.cos(a) * radius
       const y =
-        (inland ? 53+layer*20+17*Math.sin(7*a) : 7) +
+        (inland ? 53 + layer * 20 + 17 * Math.sin(7 * a) : 7) +
         layer * 6 +
         9 * Math.sin(a * 13 - layer * 3) +
         8 * Math.cos(a * 19 + layer * 8) +
         2 * Math.sin(a * 65) +
         r() * 2.6 -
         (a > 0.36 && a < 1.25 ? 15 : 0)
-      p.push(x, inland?-780:-2, z, x, Math.max(-1, y), z)
+      p.push(x, inland ? -780 : -2, z, x, Math.max(-1, y), z)
       const k = i * 2
       if (i) idx.push(k - 2, k, k - 1, k - 1, k, k + 1)
     }
@@ -73,12 +73,12 @@ function skyline(world, bay, inland) {
   return sky
 }
 
-function station(world,terrain) {
+function station(world, terrain) {
   const beacon = new T.Group()
-  if(terrain){
-    beacon.position.set(10,terrain.height(10,-191),-191)
-    beacon.rotation.y=Math.PI+.57
-  }else beacon.position.set(78, 8.7, -216)
+  if (terrain) {
+    beacon.position.set(10, terrain.height(10, -191), -191)
+    beacon.rotation.y = Math.PI + 0.57
+  } else beacon.position.set(78, 8.7, -216)
   world.add(beacon)
   const chalk = paint('#ffefca'),
     roof = paint('#bd4125'),
@@ -110,11 +110,11 @@ function station(world,terrain) {
     [-19, 4],
     [11, -3],
   ]) {
-    if(terrain){
-      addMesh(beacon,new T.BoxGeometry(8,9,6),paint("#796450"),x,-7,z)
-      for(const side of [-1,1]){
-       addMesh(beacon,new T.BoxGeometry(1.1,1.6,.2),iron,x+side*2.35,3,z-3)
-       addMesh(beacon,new T.BoxGeometry(1.35,3,.2),roof,x,1.55,z-3)
+    if (terrain) {
+      addMesh(beacon, new T.BoxGeometry(8, 9, 6), paint('#796450'), x, -7, z)
+      for (const side of [-1, 1]) {
+        addMesh(beacon, new T.BoxGeometry(1.1, 1.6, 0.2), iron, x + side * 2.35, 3, z - 3)
+        addMesh(beacon, new T.BoxGeometry(1.35, 3, 0.2), roof, x, 1.55, z - 3)
       }
     }
     addMesh(beacon, new T.BoxGeometry(8, 8, 6), chalk, x, 1, z)
@@ -159,63 +159,74 @@ function gulls(world) {
 
 export function buildCove(world, hole, terrain, grass) {
   const bay = isNarrows(hole)
-  const sky = skyline(world, bay || terrain.plan,terrain.plan && !terrain.plan.shore)
+  const sky = skyline(world, bay || terrain.plan, terrain.plan && !terrain.plan.shore)
   const chart = surfChart()
   const uniforms = { t: { value: 0 }, breeze: { value: new T.Vector2() }, ball: { value: V() } }
   const rim = buildLand(world, hole, terrain, grass, uniforms.t)
-  if(!terrain.plan || terrain.plan.shore)granite(
-    world,
-    rim,
-    chart,
-    terrain.plan ? terrain.plan.stacks??[] : bay
-      ? [
-          [9, -29, 7, 8],
-          [14, -40, 5, 4],
-          [-9, -72, 10, 8],
-          [-21, -113, 7, 5],
-          [2, -176, 12, 7],
-          [17, -186, 8, 4],
-          [36, -211, 6, 3],
-          [49, -224, 10, 6],
-          [92, -160, 23, 16],
-          [117, -170, 14, 8],
-          [140, -207, 11, 6],
-          [70, -289, 11, 6],
-          [88, -341, 16, 10],
-          [96, -329, 7, 5],
-          [123, -391, 12, 7],
-          [245, -412, 54, 20],
-        ]
-      : undefined,
-  )
-  const dispose = terrain.plan && !terrain.plan.shore ? ()=>chart.texture.dispose() : addOcean(world, chart, uniforms.t)
-  if(terrain.plan?.shore)seaSpray(world,uniforms,random(407),terrain.plan.stacks.map(([x,z,w])=>[x-w*.63,z,4.7]))
-  if(!terrain.plan)seaSpray(
-    world,
-    uniforms,
-    random(912),
-    bay
-      ? [
-          [8, -34, 5],
-          [-8, -77, 4],
-          [-17, -109, 4],
-          [10, -172, 4],
-          [32, -213, 5],
-          [39, -225, 5],
-          [63, -292, 5],
-          [84, -333, 5],
-        ]
-      : undefined,
-  )
+  if (!terrain.plan || terrain.plan.shore)
+    granite(
+      world,
+      rim,
+      chart,
+      terrain.plan
+        ? (terrain.plan.stacks ?? [])
+        : bay
+          ? [
+              [9, -29, 7, 8],
+              [14, -40, 5, 4],
+              [-9, -72, 10, 8],
+              [-21, -113, 7, 5],
+              [2, -176, 12, 7],
+              [17, -186, 8, 4],
+              [36, -211, 6, 3],
+              [49, -224, 10, 6],
+              [92, -160, 23, 16],
+              [117, -170, 14, 8],
+              [140, -207, 11, 6],
+              [70, -289, 11, 6],
+              [88, -341, 16, 10],
+              [96, -329, 7, 5],
+              [123, -391, 12, 7],
+              [245, -412, 54, 20],
+            ]
+          : undefined,
+    )
+  const dispose =
+    terrain.plan && !terrain.plan.shore ? () => chart.texture.dispose() : addOcean(world, chart, uniforms.t)
+  if (terrain.plan?.shore)
+    seaSpray(
+      world,
+      uniforms,
+      random(407),
+      terrain.plan.stacks.map(([x, z, w]) => [x - w * 0.63, z, 4.7]),
+    )
+  if (!terrain.plan)
+    seaSpray(
+      world,
+      uniforms,
+      random(912),
+      bay
+        ? [
+            [8, -34, 5],
+            [-8, -77, 4],
+            [-17, -109, 4],
+            [10, -172, 4],
+            [32, -213, 5],
+            [39, -225, 5],
+            [63, -292, 5],
+            [84, -333, 5],
+          ]
+        : undefined,
+    )
   spruceGrove(world, terrain, hole, uniforms)
   fescue(world, terrain, hole, uniforms)
   beachRoses(world, terrain, uniforms, hole)
-  if(hole.layout==="keeper")station(world,terrain)
-  if(terrain.plan)landmarks(world,terrain)
+  if (hole.layout === 'keeper') station(world, terrain)
+  if (terrain.plan) landmarks(world, terrain)
   else if (!bay) station(world)
   else rescueStation(world, terrain)
-  const sail = bay ? schooner(world) : hole.layout==="breakwater" ? schooner(world,44,-240) : null
-  const animateBirds = terrain.plan && !terrain.plan.shore ? ()=>{} : gulls(world)
+  const sail = bay ? schooner(world) : hole.layout === 'breakwater' ? schooner(world, 44, -240) : null
+  const animateBirds = terrain.plan && !terrain.plan.shore ? () => {} : gulls(world)
   return {
     dispose,
     update(time, wind, camera, ball) {

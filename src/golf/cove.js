@@ -83,8 +83,13 @@ function coast(stations) {
 export const coveEdge = coast(coveShore),
   narrowsEdge = coast(narrowsShore)
 for (const plan of surveys.values()) {
-  const end = plan.pin[1]+145
-  plan.edge=coast(plan.shore ?? [[-100,205],[end,205]])
+  const end = plan.pin[1] + 145
+  plan.edge = coast(
+    plan.shore ?? [
+      [-100, 205],
+      [end, 205],
+    ],
+  )
 }
 export const isCoastal = (h) => !!survey(h) || isCove(h) || isNarrows(h)
 export const cutsFor = (h) => survey(h) ?? (isNarrows(h) ? narrowsCuts : { greenRadius, apronRadius })
@@ -136,32 +141,39 @@ function narrowsTerrain(hole) {
   return { edge: narrowsEdge, landEdge, height, surface: height, ...narrowsCuts }
 }
 function headlandTerrain(hole, plan) {
- const {edge,apronRadius,greenRadius,at,bank,pin}=plan
- const landEdge=(x,z)=>Math.min(edge.shoreAt(z)-x,z-edge.landEnd(x))
- const [px,end]=pin
- const top=at(end).y
- function height(x,z){
-  if(landEdge(x,z)<0)return 0
-  const n=-z,row=at(n),d=x-row.x
-  const rough=ease((Math.abs(d)-row.w)/35)
-  const u=x-px,v=n-end
-  const green=top+.037*v+.03*u+.65*hump((u+9)/7,(v-4)/6)
-  const hills=(plan.layout==="bog"?.27:1)*rough*(6+4*Math.sin(x*.068+n*.04)+3*Math.cos(n*.066-x*.04))
-  const undulation=1.1*Math.sin(x*.104+n*.06)+.78*Math.cos(n*.108-x*.06)
-  let y=row.y+(undulation+hills+(bank?.(x,n)??0))*ease((Math.hypot(x,z)-7)/18)
-  if(plan.layout==="keeper")y+=(30-y)*(1-ease((Math.hypot((x-10)/23,(n-191)/17)-.72)/.54))
-  y+=(green-y)*(1-ease((greenRadius(x,z)-1)/.7))
-  for(const b of hole.bunkers)y-=1.1*(1-ease((sandRadius(x,z,b)-.48)/.67))
-  for(const w of hole.water){
-    const depth=Math.hypot((x-w.x)/w.rx,(z-w.z)/w.rz)
-    y*=ease((depth-1)/.19)
+  const { edge, apronRadius, greenRadius, at, bank, pin } = plan
+  const landEdge = (x, z) => Math.min(edge.shoreAt(z) - x, z - edge.landEnd(x))
+  const [px, end] = pin
+  const top = at(end).y
+  function height(x, z) {
+    if (landEdge(x, z) < 0) return 0
+    const n = -z,
+      row = at(n),
+      d = x - row.x
+    const rough = ease((Math.abs(d) - row.w) / 35)
+    const u = x - px,
+      v = n - end
+    const green = top + 0.037 * v + 0.03 * u + 0.65 * hump((u + 9) / 7, (v - 4) / 6)
+    const hills =
+      (plan.layout === 'bog' ? 0.27 : 1) *
+      rough *
+      (6 + 4 * Math.sin(x * 0.068 + n * 0.04) + 3 * Math.cos(n * 0.066 - x * 0.04))
+    const undulation = 1.1 * Math.sin(x * 0.104 + n * 0.06) + 0.78 * Math.cos(n * 0.108 - x * 0.06)
+    let y = row.y + (undulation + hills + (bank?.(x, n) ?? 0)) * ease((Math.hypot(x, z) - 7) / 18)
+    if (plan.layout === 'keeper')
+      y += (30 - y) * (1 - ease((Math.hypot((x - 10) / 23, (n - 191) / 17) - 0.72) / 0.54))
+    y += (green - y) * (1 - ease((greenRadius(x, z) - 1) / 0.7))
+    for (const b of hole.bunkers) y -= 1.1 * (1 - ease((sandRadius(x, z, b) - 0.48) / 0.67))
+    for (const w of hole.water) {
+      const depth = Math.hypot((x - w.x) / w.rx, (z - w.z) / w.rz)
+      y *= ease((depth - 1) / 0.19)
+    }
+    return y
   }
-  return y
- }
- return {edge,landEdge,height,surface:height,greenRadius,apronRadius,plan}
+  return { edge, landEdge, height, surface: height, greenRadius, apronRadius, plan }
 }
 export function coveTerrain(hole) {
-  if(survey(hole))return headlandTerrain(hole,survey(hole))
+  if (survey(hole)) return headlandTerrain(hole, survey(hole))
   if (isNarrows(hole)) return narrowsTerrain(hole)
   function landEdge(x, z) {
     return Math.min(coveEdge.shoreAt(z) - x, z + 250)

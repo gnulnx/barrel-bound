@@ -117,6 +117,37 @@ export function landmarks(world, terrain) {
     ])
       cottage(x, n, 0.86, 0.72)
   }
+  if (plan.layout === 'home') {
+    // Two shingled wings, a glazed upper story and an open veranda.
+    const g = cottage(19, 560, 1.45, -0.18, cream, iron)
+    for (const s of [-1, 1]) {
+      box(g, cream, s * 9, 1, 0, 6.4, 9, 9)
+      box(g, iron, s * 9, 6, 0, 7, 5, 5).rotation.x = Math.PI / 4
+      for (const a of [-1, 1]) {
+        box(g, red, s * 9, 6.5, a * 2.48, 7.5, 0.47, 6.2).rotation.x = a * 0.62
+        box(g, glass, s * 9 + a * 1.4, 3, 4.53, 1.84, 2.69, 0.21)
+      }
+    }
+    box(g, stone, 0, -2, 6, 25, 4.7, 4)
+    for (let j = 0; j < 9; j++) box(g, stone, 0, -0.21 - j * 0.44, 8 + j * 0.48, 5.3, 1.08, 0.68)
+    for (const s of [-1, 1])
+      for (let j = 0; j < 8; j++)
+        addMesh(g, new T.IcosahedronGeometry(1.43, 1), paint('#305332'), s * (4 + j * 1.2), -1.5, 8.43)
+    box(g, red, 0, 4.6, 6, 25, 0.38, 4.5).rotation.x = 0.19
+    for (let i = -6; i <= 6; i++) box(g, cream, i * 2, 0.85, 7.7, 0.25, 6.7, 0.31)
+    for (let i = 0; i < 3; i++) box(g, cream, 0, 0.54 + i * 0.37, 7.7, 24, 0.11, 0.13)
+    box(g, cream, 0, 9, 0, 3, 5, 3)
+    box(g, glass, 0, 10.5, 0, 3.1, 1.3, 3.1)
+    addMesh(g, new T.ConeGeometry(3.1, 3, 4), red, 0, 12.8, 0).rotation.y = Math.PI / 4
+    rod(g, iron, V(0, 14, 0), V(0, 18, 0), 0.09)
+    box(g, red, 1.2, 17.25, 0, 2.4, 1.35, 0.07)
+    birches([
+      [-17, 550],
+      [50, 556],
+      [-29, 532],
+      [-116, 368],
+    ])
+  }
   if (plan.layout === 'hayfield') {
     cottage(41, 177, 1.12, -0.38)
     cottage(71, 194, 0.86, -0.57, cream)

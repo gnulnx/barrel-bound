@@ -104,6 +104,11 @@ test('the scouting pass frames both fairways on either side of the sand cut', ()
 
 // Angles relative to the pin, with the same 8 mph crosswind on every tee.
 const lines = {
+  home: [
+    [-9, 100],
+    [-3, 92],
+    [0, 26],
+  ],
   keeper: [
     [-18, 86],
     [-4, 76],
@@ -160,4 +165,36 @@ test('each headland survey plays through to the next tee or final card', () => {
     assert.ok(nextHole(course, r))
   }
   assert.equal(r.stage, 'finished')
+})
+
+test('Home Sound supports a layup and punishes a missed carry', () => {
+  const h = course.holes[8]
+  assert.equal(course.holes.length, 9)
+  assert.equal(
+    course.holes.reduce((a, h) => a + h.par, 0),
+    36,
+  )
+  assert.equal(
+    course.holes.reduce((a, h) => a + Math.round(distance(h.tee, h.pin)), 0),
+    3240,
+  )
+  for (const layup of [true, false]) {
+    const r = newRound(course)
+    r.hole = 8
+    r.wind = { heading: Math.PI / 2, mph: 8 }
+    const hit = (angle, club, power) =>
+      takeShot(course, r, { aim: bearing(r.players[0].ball, h.pin) + (angle * Math.PI) / 180, club, power })
+    const first = hit(-9, 0, 1)
+    if (layup) {
+      const second = hit(-34, 2, 0.92)
+      assert.equal(lie(h, second.to), 'Fairway')
+      assert.equal(Math.round(distance(second.to, h.pin)), 134)
+      hit(-3, 3, 0.93)
+      hit(0, 5, 0.1)
+      assert.deepEqual(r.players[0].scores, [4])
+    } else {
+      assert.ok(hit(-3, 0, 0.74).water)
+      assert.deepEqual(r.players[0].ball, first.to)
+    }
+  }
 })

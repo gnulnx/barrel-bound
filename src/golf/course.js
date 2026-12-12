@@ -29,7 +29,6 @@ export const narrows = {
         [10,-366],[22,-386],[37,-396],[56,-392],[61,-381]]),
   layout:'narrows',
 }
-export const narrowsPractice = {name:'The Narrows · Practice',holes:[narrows]}
 export const tideline = {name:'Tideline Links',holes:[stormbreak.holes[0],narrows,...Array.from(surveys.values(),p=>p.hole)]}
 export const coastalNine = {
   name: 'Coastal Nine',

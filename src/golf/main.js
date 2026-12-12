@@ -2,7 +2,7 @@ import { roundDisplay, clubPicker } from './display.js'
 import { playbackFraction, CENTER, swingTiming, STRIKE_MS } from './swing.js'
 import { createScene, HOLE_FLYOVER_MS } from './scene.js'
 import { isCoastal } from './cove.js'
-import { stormbreak, tideline, coastalNine, narrowsPractice, distance, lie, bearing } from './course.js'
+import { tideline, coastalNine, distance, lie, bearing } from './course.js'
 import {
   clubs,
   newRound,
@@ -93,8 +93,11 @@ function switchScreen(s) {
 function selectCourses(id = 'tideline') {
   courses = [
     { id: 'tideline', course: tideline },
-    ...tideline.holes.slice(2).map(h=>({id:h.layout,course:{name:h.name+' · Practice',holes:[h]}})), { id: 'narrows', course: narrowsPractice },
-    { id: 'stormbreak', course: stormbreak }, { id: 'stock', course: coastalNine }, ...library(),
+    ...tideline.holes.map(h => ({
+      id: h.layout,
+      course: { name: h.name + ' · Practice', holes: [h] },
+    })),
+    { id: 'stock', course: coastalNine }, ...library(),
   ]
   $('courses').replaceChildren(
     ...courses.map((e) => new Option(e.course.name, e.id)),
@@ -113,29 +116,19 @@ $('courses').onchange = () => {
   let details = count + (count === 1 ? ' hole' : ' holes') + '  ·  Par ' +
     course.holes.reduce((a, h) => a + h.par, 0)
   if (course === tideline) {
-    hint = count === 9 ? 'Walk the full headland from Stormbreak Cove to Home Sound.' : 'Play the first '+count+' holes through '+course.holes.at(-1).name+'.'
-  } else if(featured && tideline.holes.indexOf(course.holes[0])>=2){
-    const h=course.holes[0], num=tideline.holes.indexOf(h)+1
-    const [a,b]=h.name.split(' ')
-    title=a+'<br><em>'+b+'</em>'
-    hint=document.querySelectorAll('#routeCard tbody tr')[num-1].lastElementChild.textContent
-    details='Hole 0'+num+'  ·  '+Math.round(distance(h.tee,h.pin))+' yd  ·  Par '+h.par
-  } else if (course === narrowsPractice) {
-    title = 'The<br><em>Narrows</em>'
-    hint = 'Choose between the inland ridge and the carry across the bay.'
-    details = 'Hole 02  ·  365 yd  ·  Par 4'
-  } else if (course === stormbreak) {
-    title = 'Stormbreak<br><em>Cove</em>'
-    hint = 'Practice the opening shot across the granite inlet.'
-    details = 'Hole 01  ·  155 yd  ·  Par 3'
+    hint = 'Walk the full headland from Stormbreak Cove to Home Sound.'
+  } else if (featured && tideline.holes.includes(course.holes[0])) {
+    const h = course.holes[0], index = tideline.holes.indexOf(h)
+    const [first, last] = h.name.split(' ')
+    title = first + '<br><em>' + last + '</em>'
+    hint = document.querySelectorAll('#routeCard tbody tr')[index].lastElementChild.textContent
+    details = 'Hole 0' + (index + 1) + '  ·  ' + Math.round(distance(h.tee,h.pin)) + ' yd  ·  Par ' + h.par
   }
   document.querySelector('.cover h1').innerHTML = title
   document.querySelector('.plaque span').textContent = featured ? 'TIDELINE LINKS   /   MAINE COAST' : 'COASTAL NINE'
   document.querySelector('.clubhouse .hint').textContent = hint
   $('details').textContent = details
 }
-const countOpen=tideline.holes.length
-document.querySelector('#routeCard tfoot tr').lastElementChild.textContent=countOpen===9?'All nine holes open for play':'Holes 1–'+countOpen+' open for play · '+(countOpen+1)+'–9 planned'
 selectCourses(new URLSearchParams(location.search).get('practice') || 'tideline')
 $('routing').onclick = () => $('routeCard').showModal()
 function closeDialog() {

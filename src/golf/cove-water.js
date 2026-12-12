@@ -9,7 +9,7 @@ export function surfChart() {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, 1024, 1024)
-  ctx.setTransform(2, 0, 0, 2, 320, 882)
+  ctx.setTransform(1.5, 0, 0, 1.5, 240, 924)
   ctx.globalCompositeOperation = 'lighten'
   const brush = document.createElement('canvas')
   brush.width = brush.height = 128
@@ -58,7 +58,7 @@ export function addOcean(world, chart, clock) {
       varying vec3 p;
       void main(){
         p = position;
-        float fade=1.-smoothstep(210.,250.,length(p.xz-vec2(0,-180)));
+        float fade=1.-smoothstep(310.,355.,length(p.xz-vec2(0,-268)));
         p.y += fade*(.48*sin(phase(p.xz))+.16*sin(p.x*.57+p.z*.41+1.73*t)+.09*sin(p.z*.91-t));
         gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
       }`,
@@ -71,7 +71,7 @@ export function addOcean(world, chart, clock) {
       void main() {
         vec2 q=p.xz;
         float d=length(cameraPosition-p);
-        vec2 uv=(vec2(160,441)+q)/512.;
+        vec2 uv=(vec2(160,616)+q)*1.5/1024.;
         float edge=16.*(1.-texture2D(chart, vec2(uv.x,1.-uv.y)).r);
         float ph=phase(q);
         float wash=sin(ph-.28);
@@ -102,12 +102,12 @@ export function addOcean(world, chart, clock) {
         gl_FragColor=vec4(col,1.);
       }`,
   })
-  const surface = new T.PlaneGeometry(500, 500, 280, 280)
-  surface.rotateX(-Math.PI / 2).translate(0, 0, -180)
+  const surface = new T.PlaneGeometry(500, 716, 280, 400)
+  surface.rotateX(-Math.PI / 2).translate(0, 0, -268)
   const pos = surface.attributes.position
   for (let i = 0; i < pos.count; i++) {
     if (Math.abs(pos.getX(i)) > 249) pos.setX(i, pos.getX(i) * 8)
-    if (Math.abs(pos.getZ(i) + 180) > 249) pos.setZ(i, (pos.getZ(i) + 180) * 8 - 180)
+    if (Math.abs(pos.getZ(i) + 268) > 357) pos.setZ(i, (pos.getZ(i) + 268) * 8 - 268)
   }
   world.add(new T.Mesh(surface, water))
   return () => chart.texture.dispose()

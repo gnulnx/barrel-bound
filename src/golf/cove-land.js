@@ -5,7 +5,7 @@ import { grain } from './cove-water.js'
 
 // Sample the putting surface and the cliff cap along exactly the same rim.
 // Densify the rows around sharp corners instead of rounding off the inlets.
-export function buildLand(world, hole, terrain, grass,clock) {
+export function buildLand(world, hole, terrain, grass, clock) {
   const {
     height,
     greenRadius,
@@ -24,7 +24,7 @@ export function buildLand(world, hole, terrain, grass,clock) {
     rim.push([x, height(x, z), z])
     for (let i = 0; i <= across; i++) {
       const u = i / across
-      const px = terrain.plan ? x-(240+x)*u : x - width * u - (240 + x - width) * u ** 6
+      const px = terrain.plan ? x - (240 + x) * u : x - width * u - (240 + x - width) * u ** 6
       const y = height(px, z)
       pos.push(px, y, z)
       cut.push(
@@ -49,7 +49,13 @@ export function buildLand(world, hole, terrain, grass,clock) {
   const ground = geometry(pos, faces)
   ground.setAttribute('cut', new T.Float32BufferAttribute(cut, 4))
   const grassMat = new T.ShaderMaterial({
-    uniforms: {clock,hayfield:{value:hole.layout==="hayfield"},bog:{value:hole.layout==='bog'},quarry:{value:hole.layout==='quarry'}, grass: { value: grass } },
+    uniforms: {
+      clock,
+      hayfield: { value: hole.layout === 'hayfield' },
+      bog: { value: hole.layout === 'bog' },
+      quarry: { value: hole.layout === 'quarry' },
+      grass: { value: grass },
+    },
     vertexShader: `
       attribute vec4 cut;
       varying vec3 p, norm;
