@@ -111,7 +111,10 @@ export function courseCamera(
     const remaining = Math.hypot(ball.x - shot.to.x, ball.z - shot.to.z)
     const takeoff = smooth(flown, 2, 31)
     const above = shot.air ? smooth(shot.air.peak, 2, 25) : 0
-    const chase = takeoff * smooth(remaining, 0, 45) * above
+    // Settle behind first contact even when a downhill run carries well past it.
+    const carryLeft = shot.air && ball.y !== undefined
+      ? Math.hypot(ball.x - shot.air.end.x, ball.z - shot.air.end.z) : 0
+    const chase = takeoff * smooth(carryLeft, 0, 45) * above
     const follow = smooth(flown, 1, 17)
     // Follow the arc, never the sea floor. Bank out to see the rock face
     // as the foreground falls away, then settle behind the first bounce.

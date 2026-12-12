@@ -1,8 +1,10 @@
+import { gradient } from './roll.js'
+import { createTerrain } from './terrain.js'
 import { isCoastal } from './cove.js'
-import { coastline, lie } from './course.js'
+import { coastline, distance, lie } from './course.js'
 
 // The editor and the player's yardage map use the same world-to-paper transform.
-export function drawMap(canvas, h, ball = null, full = false) {
+export function drawMap(canvas, h, ball = null, full = false, view = null) {
   const c = canvas.getContext('2d'),
     w = canvas.width,
     k = canvas.height
@@ -28,9 +30,14 @@ export function drawMap(canvas, h, ball = null, full = false) {
     right = full ? 190 : Math.max(...xs) + 32
   const top = full ? -565 : Math.min(...zs) - 30,
     bottom = full ? 60 : Math.max(...zs) + 30
-  const scale = Math.min(w / (right - left), k / (bottom - top))
-  const ox = (w - scale * (right - left)) / 2 - left * scale,
+  let scale = Math.min(w / (right - left), k / (bottom - top))
+  let ox = (w - scale * (right - left)) / 2 - left * scale,
     oz = (k - scale * (bottom - top)) / 2 - top * scale
+  if (view) {
+    scale = view.scale
+    ox = view.ox
+    oz = view.oz
+  }
   const X = (p) => ox + p.x * scale,
     Z = (p) => oz + p.z * scale
   c.fillStyle = '#234c3f'
@@ -82,13 +89,12 @@ export function drawMap(canvas, h, ball = null, full = false) {
     c.lineCap = 'round'
     c.lineJoin = 'round'
     c.beginPath()
-    ;[h.tee, ...h.fairway, h.pin].forEach((p, i) =>
-      i ? c.lineTo(X(p), Z(p)) : c.moveTo(X(p), Z(p)),
-    )
+    ;[h.tee, ...h.fairway, h.pin].forEach((p, i) => (i ? c.lineTo(X(p), Z(p)) : c.moveTo(X(p), Z(p))))
     c.stroke()
   }
   for (const p of h.terrain ?? []) {
-    const x = X(p), z = Z(p)
+    const x = X(p),
+      z = Z(p)
     c.save()
     c.strokeStyle = p.kind === 'valley' ? '#a5d8ee' : p.kind === 'rolls' ? '#fcda82' : '#fff0ba'
     c.lineWidth = full ? 1.4 : 1.1
@@ -125,6 +131,7 @@ export function drawMap(canvas, h, ball = null, full = false) {
   }
   oval(h.tee, 5, 5, '#e6dbab')
   if (full) for (const p of h.fairway) oval(p, 2.1, 2.1, '#d9e3b5')
+  if (view) return
   const x = X(h.pin),
     z = Z(h.pin),
     flag = full ? 18 : 10
@@ -156,4 +163,161 @@ export function drawMap(canvas, h, ball = null, full = false) {
     x: Math.max(-180, Math.min(180, Math.round((px - ox) / scale))),
     z: Math.max(-550, Math.min(45, Math.round((py - oz) / scale))),
   })
+}
+
+// The chart is fixed in world space while a shot plays. Only the line and
+// marker move, so an airborne ball never triggers a terrain scan per frame.
+export function yardageMap(canvas) {
+  const ctx = canvas.getContext('2d')
+  const paper = document.createElement('canvas')
+  const w = (paper.width = 190),
+    h = (paper.height = 246)
+  const ink = '#112f29',
+    gold = '#ffce66',
+    ivory = '#fff7db'
+  let hole, view, putting, start, target, trail, shot, range
+  const X = (p) => p.x * view.scale + view.ox
+  const Z = (p) => p.z * view.scale + view.oz
+  function fit(ball, extra) {
+    const pts = putting
+      ? [hole.pin, ball]
+      : [hole.tee, hole.pin, ...hole.fairway, ...hole.trees, ...hole.bunkers, ball]
+    pts.push(extra)
+    const xs = pts.map((p) => p.x),
+      zs = pts.map((p) => p.z)
+    const l = Math.min(...xs),
+      r = Math.max(...xs),
+      t = Math.min(...zs),
+      b = Math.max(...zs)
+    const pad = putting ? 4 : 16
+    const scale = Math.min((w - 24) / (r - l + pad * 2), (h - 38) / (b - t + pad * 2))
+    view = { scale, ox: w / 2 - ((r + l) * scale) / 2, oz: h / 2 - ((b + t) * scale) / 2 }
+    drawMap(paper, hole, null, false, view)
+    if (!putting) return
+    const c = paper.getContext('2d'),
+      { height } = createTerrain(hole)
+    for (let j = 12; j < h; j += 19)
+      for (let i = 11; i < w; i += 19) {
+        const x = (i - view.ox) / scale,
+          z = (j - view.oz) / scale
+        if (lie(hole, { x, z }) !== 'Green') continue
+        const g = gradient(height, x, z),
+          s = Math.hypot(g.x, g.z)
+        if (s < 0.008) continue
+        c.save()
+        c.translate(i, j)
+        c.rotate(Math.atan2(-g.z, -g.x))
+        const len = Math.min(7, 2 + s * 51)
+        c.strokeStyle = '#285437aa'
+        c.lineWidth = 1.35
+        c.beginPath()
+        c.moveTo(-len, 0)
+        c.lineTo(len, 0)
+        c.moveTo(len - 3, -2.5)
+        c.lineTo(len, 0)
+        c.lineTo(len - 3, 2.5)
+        c.stroke()
+        c.restore()
+      }
+  }
+  function outside(p) {
+    return X(p) < 9 || X(p) > w - 9 || Z(p) < 10 || Z(p) > h - 10
+  }
+  function spot(p, r, color) {
+    ctx.beginPath()
+    ctx.arc(X(p), Z(p), r, 0, Math.PI * 2)
+    ctx.lineWidth = 2
+    ctx.strokeStyle = ink
+    ctx.fillStyle = color
+    ctx.fill()
+    ctx.stroke()
+  }
+  function paint(ball) {
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
+    ctx.drawImage(paper, 0, 0)
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(X(start), Z(start))
+    if (shot) for (const p of trail) ctx.lineTo(X(p), Z(p))
+    else ctx.lineTo(X(target), Z(target))
+    ctx.lineWidth = 4
+    ctx.strokeStyle = '#112e29cf'
+    ctx.stroke()
+    ctx.setLineDash(shot ? [] : [5, 4])
+    ctx.lineWidth = 2.15
+    ctx.strokeStyle = shot ? ivory : gold
+    ctx.stroke()
+    ctx.setLineDash([])
+    const flag = hole.pin
+    spot(flag, 3.3, ink)
+    ctx.fillStyle = ink
+    ctx.fillRect(X(flag) - 1, Z(flag) - 16, 2, 16)
+    ctx.beginPath()
+    ctx.moveTo(X(flag), Z(flag) - 17)
+    ctx.lineTo(X(flag) + 12, Z(flag) - 13)
+    ctx.lineTo(X(flag), Z(flag) - 9)
+    ctx.closePath()
+    ctx.fillStyle = '#ff6c43'
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 1.3
+    ctx.stroke()
+    ctx.fill()
+    if (!shot) {
+      ctx.beginPath()
+      ctx.arc(X(target), Z(target), 6, 0, Math.PI * 2)
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 4
+      ctx.stroke()
+      ctx.strokeStyle = gold
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    spot(ball, 5, 'white')
+    // Leave the course clear at the top and bottom of the frame.
+    const yards = shot ? distance(start, ball) : range
+    const text = (shot && yards < 10 ? yards.toFixed(1) : Math.round(yards)) + ' YD'
+    ctx.font = 'bold 13px monospace'
+    ctx.fillStyle = ink
+    ctx.fillRect(4, h - 22, ctx.measureText(text).width + 14, 19)
+    ctx.fillStyle = shot ? ivory : gold
+    ctx.fillText(text, 11, h - 8)
+  }
+  return {
+    aim(holeData, ball, angle, yards, isPutt) {
+      const newLie = !start || start.x !== ball.x || start.z !== ball.z
+      shot = null
+      start = ball
+      target = { x: ball.x + Math.sin(angle) * yards, z: ball.z - Math.cos(angle) * yards }
+      if (
+        newLie ||
+        range !== yards ||
+        hole !== holeData ||
+        putting !== isPutt ||
+        !view ||
+        outside(target) ||
+        outside(ball)
+      ) {
+        hole = holeData
+        range = yards
+        putting = isPutt
+        fit(ball, target)
+      }
+      paint(ball)
+    },
+    follow(holeData, current, ball) {
+      if (shot !== current) {
+        shot = current
+        start = shot.from
+        trail = []
+        if (hole !== holeData || !view || putting !== shot.putt || outside(start)) {
+          hole = holeData
+          putting = shot.putt
+          fit(start, hole.pin)
+        }
+      }
+      if (outside(ball)) fit(start, ball)
+      if (!trail.length || distance(ball, trail.at(-1)) * view.scale > 0.32) trail.push(ball)
+      paint(ball)
+    },
+  }
 }

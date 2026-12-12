@@ -15,7 +15,7 @@ import {
   windAt,
 } from './round.js'
 import { makeEditor, library } from './editor.js'
-import { drawMap } from './map.js'
+import { yardageMap } from './map.js'
 import { PROTOCOL_VERSION } from '../protocol.js'
 
 const $ = (id) => document.getElementById(id),
@@ -42,6 +42,7 @@ let socket = null,
   waitingForSettle = false
 let dialogKey = '',
   audioContext
+const chart=yardageMap($('radar'))
 const display = roundDisplay($('game'), $('fullscreen'))
 const bag = clubPicker($('club'), $('clubList'), clubs, index => {
   club = index
@@ -308,7 +309,13 @@ function readout() {
   const direction = compass[(Math.round(wind.heading * 4 / Math.PI) + 8) % 8]
   $('wind').textContent = wind.mph + ' mph toward ' + direction
   $('windArrow').style.transform = 'rotate(' + (wind.heading - aim) + 'rad)'
-  bag.select(club)
+  bag.select(club,clubs.map(c=>range(hole(),player().ball,c)))
+  if(!flight){
+    const ball=player().ball,h=hole()
+    const yards=range(h,ball,clubs[club])
+    chart.aim(h,ball,aim,yards,club===5)
+    $('radar').setAttribute('aria-label',club===5?'Green with downhill arrows and straight putt line':'Full '+clubs[club].name+' line, '+Math.round(yards)+' yards without wind')
+  }
 }
 function refresh(reset = true) {
   if (!round) return
@@ -349,15 +356,15 @@ function refresh(reset = true) {
     : 'Stroke ' +
       (p.strokes + 1) +
       ' · ' +
-      Math.round(d) +
+      (d<10?d.toFixed(1):Math.round(d)) +
       ' yd · ' +
       lie(h, p.ball)
-  const yardsUp = Math.round(rise)
-  $('elevation').textContent = flight || !yardsUp ? '' : Math.abs(yardsUp) + ' yd ' + (yardsUp > 0 ? 'uphill' : 'downhill')
+  const yardsUp = club===5 ? Math.round(rise*36) : Math.round(rise)
+  $('elevation').textContent = flight || !yardsUp ? '' : Math.abs(yardsUp) + (club===5?' in ':' yd ') + (yardsUp > 0 ? 'uphill' : 'downhill')
   $('lastShot').textContent = flight ? '' : round.last
   if (!ownTurn() && swingState) resetSwing()
   updateControls()
-  drawMap($('radar'), h, flight?.shot.from || p.ball)
+
 }
 function showCard() {
   const done = round.stage === 'finished',
@@ -462,6 +469,7 @@ function animate(now) {
   if (flight) {
     fraction = playbackFraction(shot, elapsed)
     ball = sampleShot(shot, fraction)
+    chart.follow(hole(),shot,ball)
     direction = flight.shot.aim
     mode = 'flight'
     if (fraction >= 1) {
@@ -491,7 +499,7 @@ $('help').onclick = () =>
     'SHOT CONTROLS',
     'How to play',
     para(
-      'Press F for full screen and H to hide or restore the controls. Choose Fly over hole to scout ridges, valleys, hazards, and the green. The elevation readout compares the ball and pin. Wind affects airborne shots, and slopes change how far the ball rolls. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power.',
+      'Press F for full screen and H to hide or restore the controls. Choose Fly over hole to scout ridges, valleys, hazards, and the green. The elevation readout compares the ball and pin. The gold line shows full club range from this lie in still air. Allow for wind, elevation and rollout. Arrows on the putting map point downhill. Aim high on the slope and watch your pace. Use Space or tap the swing button three times to start the backswing, set power, and strike at the green line. Early strikes pull left and late strikes push right. The gold tick marks suggested power.',
     ),
     [
       [

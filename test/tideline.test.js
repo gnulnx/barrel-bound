@@ -25,14 +25,14 @@ test('Tideline plays the opening pair in order, with both lines through to the c
     course.holes.slice(0, 2).map((h) => h.name),
     ['Stormbreak Cove', 'The Narrows'],
   )
-  for (const [angle, yards, iron, offset, approach, putt] of [
-    [-5, 103, 3, -3, 1080, 443],
-    [-28, 173, 2, -6, 1250, 517],
+  for (const [angle, yards, iron, offset, approach, read, putt] of [
+    [-5, 105, 3, -3, 1080, 0, 823],
+    [-26, 154, 2, -6, 1150, 5, 279],
   ]) {
     const round = newRound(course)
     round.wind = wind
     play(round, -9, 1180)
-    play(round, 0, 894)
+    play(round, -11, 1242)
     assert.equal(round.stage, 'card')
     nextHole(course, round)
     assert.equal(round.hole, 1)
@@ -44,7 +44,7 @@ test('Tideline plays the opening pair in order, with both lines through to the c
     const second = play(round, offset, approach)
     assert.equal(second.club, iron)
     assert.equal(lie(narrows, second.to), 'Green')
-    assert.equal(play(round, 0, putt).club, 5)
+    assert.equal(play(round, read, putt).club, 5)
     assert.deepEqual(round.players[0].scores, [2, 3])
     nextHole(course, round)
     assert.equal(round.hole, 2)
@@ -52,12 +52,12 @@ test('Tideline plays the opening pair in order, with both lines through to the c
 })
 
 test('underhit drive clears the inland ridge but the same swing misses the outer shelf', () => {
-  for (const angle of [-28, -5]) {
+  for (const angle of [-32, -5]) {
     const round = newRound(course)
     round.hole = 1
     round.wind = wind
     const shot = play(round, angle, 1200)
-    if (angle === -28) assert.equal(lie(narrows, shot.to), 'Fairway')
+    if (angle === -32) assert.equal(lie(narrows, shot.to), 'Fairway')
     else {
       assert.ok(shot.water)
       assert.equal(round.players[0].strokes, 2)
@@ -107,37 +107,37 @@ const lines = {
   home: [
     [-9, 100],
     [-3, 92],
-    [0, 26],
+    [0, 12],
   ],
   keeper: [
-    [-18, 86],
-    [-4, 76],
-    [0, 25],
+    [-18, 83],
+    [-4, 82],
+    [-1, 25],
   ],
   breakwater: [
     [-12, 94],
     [-5, 81],
-    [0, 15],
+    [-4, 40],
   ],
   hayfield: [
-    [-10, 100],
-    [-3, 91],
+    [-7, 100],
+    [-4, 94],
     [0, 29],
   ],
   kettle: [
-    [-3, 82],
-    [0, 39],
+    [-3, 84],
+    [2, 44],
   ],
   bog: [
     [-11, 93],
     [1, 92, 1],
     [-5, 85],
-    [0, 22],
+    [2, 12],
   ],
   quarry: [
     [11, 100],
     [-3, 100],
-    [0, 16],
+    [3, 25],
   ],
 }
 test('each headland survey plays through to the next tee or final card', () => {
@@ -186,11 +186,11 @@ test('Home Sound supports a layup and punishes a missed carry', () => {
       takeShot(course, r, { aim: bearing(r.players[0].ball, h.pin) + (angle * Math.PI) / 180, club, power })
     const first = hit(-9, 0, 1)
     if (layup) {
-      const second = hit(-34, 2, 0.92)
+      const second = hit(-36, 2, 0.94)
       assert.equal(lie(h, second.to), 'Fairway')
-      assert.equal(Math.round(distance(second.to, h.pin)), 134)
-      hit(-3, 3, 0.93)
-      hit(0, 5, 0.1)
+      assert.equal(Math.round(distance(second.to, h.pin)), 140)
+      hit(-3, 2, 0.76)
+      hit(-10, 5, 0.38)
       assert.deepEqual(r.players[0].scores, [4])
     } else {
       assert.ok(hit(-3, 0, 0.74).water)

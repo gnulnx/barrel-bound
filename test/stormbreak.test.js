@@ -61,7 +61,7 @@ test('a clean crosswind carry bounces, rolls and leaves a makeable birdie putt',
   assert.equal(lie(hole, player.ball), 'Green')
   const { x, z } = player.ball
   const yards = playingDistance(distance(player.ball, pin), height(pin.x, pin.z) - height(x, z), clubs[5])
-  takeShot(course, round, { club: 5, aim: bearing(player.ball, pin), power: yards / clubs[5].yards })
+  takeShot(course, round, { club: 5, aim: bearing(player.ball, pin) - 7*Math.PI/180, power: yards / clubs[5].yards + .02 })
   assert.equal(round.stage, 'card')
   assert.deepEqual(player.scores, [2])
 })
@@ -102,7 +102,7 @@ test('two LAN players finish the showcase and score just one hole', () => {
   table.round.wind.mph = 0
   for (let seat = 0; seat < 2; seat++) {
     assert.ok(
-      table.command(seat, { type: 'swing', match: table.match, turn: seat, club: 2, power: 0.88, aim: 0 }),
+      table.command(seat, { type: 'swing', match: table.match, turn: seat, club: 2, power: 0.898, aim: -0.25*Math.PI/180 }),
     )
     const { shot } = table.snapshot([true, true])
     assert.deepEqual(sampleShot(shot, 1), pin)

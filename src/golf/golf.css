@@ -381,7 +381,6 @@ th {
 /* Clear the lower frame while the camera crosses the inlet. */
 #game.tracking .controls,
 #game.scouting .controls,
-#game.tracking #radar,
 #game.tracking .holehud,
 #game.scouting #radar {
   visibility: hidden;
@@ -515,13 +514,13 @@ th {
 #game #fullscreen svg { width: 20px; margin: auto; fill: none; }
 #fullscreen[aria-pressed="false"] path + path,
 #fullscreen[aria-pressed="true"] path:first-child { display: none; }
-#game #radar { width: 100px; height: 126px; right: 20px; top: 76px; padding: 4px; }
+#game #radar { width: clamp(152px, 15vw, 210px); height: auto; aspect-ratio: 190/246; pointer-events: none; right: 20px; top: 76px; padding: 4px; }
 .controls {
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(94%, 880px);
-  padding: 12px 22px 16px;
+  width: min(94%, 952px);
+  padding: 15px 24px 18px;
 }
 .shot-info {
   display: flex;
@@ -667,7 +666,7 @@ th {
   .gameTop { right: 8px; top: 8px; }
   .gameTop button { min-width: 32px; height: 34px; font-size: 14px; }
   #game #exitGame { padding: 0 7px; }
-  #game #radar { width: 68px; height: 88px; top: 60px; right: 8px; }
+  #game #radar { width: clamp(101px, 27vw, 142px); top: 60px; right: 8px; }
 }
 @media (max-width: 400px) {
   #game #ownership { font-size: 0; gap: 0; }
@@ -683,14 +682,14 @@ th {
   .holehud h2 { font-size: 20px; }
   #game #flyover { padding-block: 2px; margin-top: 4px; }
   .gameTop { top: 8px; right: 8px; }
-  #game #radar { top: 62px; right: 8px; width: 70px; height: 88px; }
+  #game #radar { top: 62px; right: 8px; width: 124px; }
 }
 #game.clean-view > :not(#world) { visibility: hidden; }
 
 @media (max-height: 540px) {
   body:has(#game:not([hidden])) header { display: none; }
   #game { height: 100svh; min-height: 0; }
-  #game #radar { display: none; }
+  #game #radar { width: min(110px, 33svh); }
   .controls { padding: 6px 12px 9px; bottom: 4px; }
   .shot-info { font-size: 13px; padding-bottom: 3px; margin-bottom: 3px; }
   .club-art { width: 30px; }

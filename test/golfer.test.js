@@ -95,12 +95,12 @@ test('a long birdie putt starts a step before the cup, pumping only after the dr
   function hit(aim, strokes = 1) {
     const r = newRound(c)
     r.players[0].strokes = strokes
-    const shot = takeShot(c, r, { club: 5, aim, power: 0.65 })
+    const shot = takeShot(c, r, { club: 5, aim, power: 0.62 })
     return { shot, player: r.players[0] }
   }
   const { shot: drop, player } = hit(0)
   assert.deepEqual(player.scores, [2])
-  const { shot: lip, player: again } = hit(0.083)
+  const { shot: lip, player: again } = hit(0.018)
   assert.equal(again.done, false)
   for (const shot of [drop, lip]) {
     const { at } = shot.reaction

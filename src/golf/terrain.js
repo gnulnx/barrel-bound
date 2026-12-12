@@ -66,6 +66,9 @@ export function createTerrain(hole) {
   const ponds = hole.water.map((pond) => ({ ...pond, level: contours(pond.x, pond.z) - 0.3 }))
   const teeLevel = contours(tee.x, tee.z)
   const greenLevel = contours(pin.x, pin.z)
+  // Preserve naturally occurring sidehill breaks on the older links greens.
+  // Keep short practice greens level where they overlap the tee pad.
+  const tilt = Math.hypot(pin.x-tee.x,pin.z-tee.z)>30 ? .46 : 0
   const pinSculpt = sculpt(pin.x, pin.z)
   function height(x, z) {
     let elevation = contours(x, z)
@@ -77,7 +80,8 @@ export function createTerrain(hole) {
     const pinDistance = Math.hypot(x - pin.x, z - pin.z)
     elevation = lerp(teeLevel, elevation, smooth(6.5, 12, teeDistance))
     if (pinDistance >= 21) return elevation
-    const green = greenLevel + (sculpt(x, z) - pinSculpt) * 0.24
+    const shape=sculpt(x,z)-pinSculpt
+    const green=greenLevel+shape*.24+tilt*(elevation-greenLevel-shape)
     return lerp(green, elevation, smooth(15, 21, pinDistance))
   }
   function surface(x, z) {

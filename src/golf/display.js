@@ -73,12 +73,15 @@ export function clubPicker(button, list, clubs, choose) {
   })
   return {
     close,
-    select(index) {
+    select(index, ranges) {
       button.value = index
       button.dataset.kind = index < 2 ? 'wood' : index === 5 ? 'putter' : 'iron'
       button.querySelector('#clubName').textContent = clubs[index].name
-      button.querySelector('#clubRange').textContent = clubs[index].yards + ' yd'
-      items.forEach((item, i) => item.setAttribute('aria-pressed', String(index === i)))
+      button.querySelector('#clubRange').textContent = Math.round(ranges[index]) + ' yd'
+      items.forEach((item, i) => {
+        item.setAttribute('aria-pressed', String(index === i))
+        item.lastElementChild.textContent = Math.round(ranges[i]) + ' yd'
+      })
     },
   }
 }
