@@ -1,5 +1,6 @@
-import { blankHole, distance, tideline, validCourse } from './course.js'
+import { bearing, blankHole, distance, coastalNine, validCourse, TERRAIN_HEIGHT, TERRAIN_KINDS, TERRAIN_LIMIT, TERRAIN_SIZE } from './course.js'
 import { drawMap } from './map.js'
+import { createScene, HOLE_FLYOVER_MS } from './scene.js'
 const $ = (id) => document.getElementById(id),
   key = 'canopy.golf.courses.v1'
 export function library() {
@@ -39,7 +40,7 @@ export function makeEditor(onSave, onClose) {
     $('removeHole').disabled = course.holes.length === 1
     repaint()
   }
-  function open(selected = tideline, sourceId = '') {
+  function open(selected = coastalNine, sourceId = '') {
     course = structuredClone(selected)
     id = sourceId
     if (!sourceId) course.name = selected.name + ' — custom'
@@ -109,7 +110,20 @@ export function makeEditor(onSave, onClose) {
     bunkers: ['Bunker', 'Place a sand bunker.'],
     water: ['Water', 'Place a pond.'],
     trees: ['Tree', 'Plant a tree.'],
-    erase: ['Erase', 'Remove the nearest bend, hazard, or tree.'],
+    hill: ['Hill', 'Raise a smooth hill or ridge.'],
+    valley: ['Valley', 'Carve a bowl or valley.'],
+    rolls: ['Undulations', 'Add alternating crests and dips along the length of the brush.'],
+    erase: ['Erase', 'Remove the nearest bend, hazard, tree, or terrain feature.'],
+  }
+  const isTerrainTool = () => TERRAIN_KINDS.includes(tool)
+  for (const [id, limits, scale] of [
+    ['terrainHeight', TERRAIN_HEIGHT, 1],
+    ['terrainWidth', TERRAIN_SIZE, 2],
+    ['terrainLength', TERRAIN_SIZE, 2],
+  ]) {
+    $(id).min = limits.min * scale
+    $(id).max = limits.max * scale
+    $(id).required = true
   }
   for (const [value, [label, help]] of Object.entries(tools)) {
     const b = document.createElement('button')
@@ -120,6 +134,10 @@ export function makeEditor(onSave, onClose) {
       tool = value
       for (const btn of $('tools').children)
         btn.setAttribute('aria-pressed', btn === b)
+      $('terrainBrush').hidden = !isTerrainTool()
+      $('terrainHeightLabel').textContent = {
+        hill: 'Height (yd)', valley: 'Depth (yd)', rolls: 'Amplitude (yd)',
+      }[tool] ?? 'Height (yd)'
       $('toolHint').textContent = help + ' Click the map.'
     }
     if (value === tool) b.click()
@@ -132,17 +150,31 @@ export function makeEditor(onSave, onClose) {
         ((e.clientY - rect.top) * canvas.height) / rect.height,
       ),
       h = current()
+    const terrain = isTerrainTool()
+    const brush = terrain ? ['terrainHeight', 'terrainWidth', 'terrainLength'].map($) : []
+    const invalid = brush.find((field) => !field.checkValidity())
+    if (invalid) {
+      invalid.reportValidity()
+      return
+    }
+    if (terrain && h.terrain?.length >= TERRAIN_LIMIT) {
+      say('This hole already has ' + TERRAIN_LIMIT + ' terrain features.')
+      return
+    }
     if (Array.isArray(h[tool]) && h[tool].length >= 32) {
       say('This hole already has 32 of that feature.')
       return
     }
     undo.push(structuredClone(h))
     if (undo.length > 50) undo.shift()
-    if (tool === 'tee' || tool === 'pin') h[tool] = p
+    if (terrain) {
+      const [height, width, length] = brush.map((field) => field.valueAsNumber)
+      ;(h.terrain ??= []).push({ ...p, kind: tool, height, rx: width / 2, rz: length / 2 })
+    } else if (tool === 'tee' || tool === 'pin') h[tool] = p
     else if (tool === 'erase') {
-      const nearby = ['fairway', 'bunkers', 'water', 'trees']
+      const nearby = ['fairway', 'bunkers', 'water', 'trees', 'terrain']
         .flatMap((group) =>
-          h[group].map((v, i) => ({ group, i, d: distance(v, p) })),
+          (h[group] ?? []).map((v, i) => ({ group, i, d: distance(v, p) })),
         )
         .sort((a, b) => a.d - b.d)[0]
       if (nearby && nearby.d < 28) h[nearby.group].splice(nearby.i, 1)
@@ -171,6 +203,44 @@ export function makeEditor(onSave, onClose) {
     course.holes[holeIndex] = undo.pop()
     dirty = true
     refresh()
+  }
+  const previewDialog = $('holePreview')
+  let previewScene, previewFrame
+  function playPreview() {
+    cancelAnimationFrame(previewFrame)
+    const hole = current()
+    const start = performance.now()
+    function render(now) {
+      const progress = Math.min(1, (now - start) / HOLE_FLYOVER_MS)
+      previewScene.render(hole.tee, bearing(hole.tee, hole.pin), now / 1000, {
+        mode: 'flyover', wind: { mph: 0, heading: 0 }, flyover: progress,
+      })
+      if (progress < 1) previewFrame = requestAnimationFrame(render)
+    }
+    previewFrame = requestAnimationFrame(render)
+  }
+  $('previewHole').onclick = () => {
+    const hole = current()
+    if (!validCourse({ name: 'Preview', holes: [hole] })) {
+      say('Give this hole a name and place the tee and pin on dry land at least 8 yards apart.')
+      return
+    }
+    try {
+      previewScene ??= createScene($('previewWorld'))
+      previewScene.setHole(hole)
+      $('previewTitle').textContent = hole.name + ' · Flyover'
+      previewDialog.showModal()
+      playPreview()
+    } catch {
+      say('The 3D hole preview needs WebGL 2.')
+    }
+  }
+  $('replayPreview').onclick = playPreview
+  previewDialog.onclose = () => {
+    if (previewDialog.open) return
+    cancelAnimationFrame(previewFrame)
+    previewScene?.dispose()
+    previewScene = null
   }
   function check() {
     if (validCourse(course)) return true

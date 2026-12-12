@@ -1,64 +1,16 @@
 import * as T from 'three'
-import { coastline } from './course.js'
+import { createGolfer } from './golfer.js'
+import { buildCove } from './cove-scene.js'
+import { courseCamera } from './camera.js'
+import { shotEffects } from './shot-effects.js'
+import { isNarrows } from './narrows.js'
+import { isCoastal } from './cove.js'
+import { inside } from './course.js'
+import { createTerrain, SEA_LEVEL } from './terrain.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 
-const TAU = 2 * Math.PI
-const V = (x, y, z) => new T.Vector3(x, y, z)
-const clamp = T.MathUtils.clamp
-function random(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-}
-function canvasTexture(width, height, draw) {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  draw(canvas.getContext('2d'))
-  const texture = new T.CanvasTexture(canvas)
-  texture.colorSpace = T.SRGBColorSpace
-  return texture
-}
-function addMesh(group, geometry, material, x = 0, y = 0, z = 0) {
-  const mesh = new T.Mesh(geometry, material)
-  mesh.position.set(x, y, z)
-  group.add(mesh)
-  return mesh
-}
-const paint = color => new T.MeshStandardMaterial({ color, roughness: 0.83 })
-function ellipsoid(group, material, x, y, z, sx, sy, sz) {
-  const mesh = addMesh(group, new T.SphereGeometry(1, 20, 14), material, x, y, z)
-  mesh.scale.set(sx, sy, sz)
-  return mesh
-}
-function rod(group, material, a, b, r1, r2 = r1, sides = 12) {
-  const delta = b.clone().sub(a)
-  const mesh = addMesh(group, new T.CylinderGeometry(r2, r1, delta.length(), sides), material)
-  mesh.position.copy(a).lerp(b, 0.5)
-  mesh.quaternion.setFromUnitVectors(V(0, 1, 0), delta.normalize())
-  return mesh
-}
-function geometry(points, indices, colors, uvs) {
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  g.setIndex(indices)
-  if (colors) g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  if (uvs) g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
-  g.computeVertexNormals()
-  return g
-}
-function polylineDistance(p, points) {
-  let best = Infinity
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i]
-    const dx = b.x - a.x, dz = b.z - a.z
-    const t = clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz || 1), 0, 1)
-    best = Math.min(best, Math.hypot(p.x-a.x-t*dx, p.z-a.z-t*dz))
-  }
-  return best
-}
-
+import { TAU, V, clamp, random, canvasTexture, addMesh, paint, ellipsoid, rod, geometry } from './geometry.js'
+export const HOLE_FLYOVER_MS = 7000
 // A branching Monterey cypress silhouette, painted in layers from deep canopy to sunlit tips.
 function cypressTexture(seed) {
   const r = random(seed)
@@ -89,63 +41,6 @@ function cypressTexture(seed) {
   })
 }
 
-function loft(group,material,rings) {
-  const pts=[],idx=[],n=24
-  rings.forEach(([x,y,z,rx,rz],j)=>{
-    for(let i=0;i<n;i++){
-      const a=i*TAU/n
-      pts.push(x+Math.cos(a)*rx,y,z+Math.sin(a)*rz)
-      if(j){const k=j*n+i, next=j*n+(i+1)%n;idx.push(k-n,k,next-n,next-n,k,next)}
-    }
-  })
-  return addMesh(group,geometry(pts,idx),material)
-}
-function createGolfer(group) {
-  const body = new T.Group(), rig = new T.Group()
-  group.add(body); body.add(rig)
-  const navy=paint('#486059'), polo=paint('#ad593e'), skin=paint('#bf8969'), cap=paint('#e5d8bb'), shoe=paint('#403d36'), chrome=paint('#a8b7b6')
-  for (const s of [-1,1]) {
-    loft(rig,navy,[
-      [-.98,.088,s*.26,.09,.079],[-.98,.16,s*.26,.095,.09],[-.92,.32,s*.25,.080,.09],
-      [-.85,.51,s*.224,.106,.107],[-.86,.57,s*.218,.115,.109],[-.93,.73,s*.178,.13,.139],
-      [-1.01,.94,s*.114,.168,.16],[-1.02,1.01,s*.112,.134,.148]])
-    ellipsoid(rig,shoe,-.90,.083,s*.26,.182,.082,.106)
-    ellipsoid(rig,cap,-.9,.045,s*.26,.183,.036,.106)
-    for(let i=0;i<3;i++)rod(rig,cap,V(-.882+i*.019,.148-i*.004,s*.26-.052),V(-.88+i*.019,.148-i*.004,s*.26+.052),.007)
-  }
-  const trunk = new T.Group()
-  trunk.position.set(-1.04,.99,0)
-  rig.add(trunk)
-  loft(trunk,polo,[
-    [0,-.038,0,.173,.221],[.005,.047,0,.178,.223],[.023,.114,0,.188,.235],[.053,.24,0,.171,.238],
-    [.084,.365,0,.177,.251],[.109,.452,0,.161,.259],[.115,.505,0,.144,.248],
-    [.119,.528,0,.114,.199],[.129,.54,0,.092,.096]])
-  loft(trunk,shoe,[[0,-.031,0,.177,.224],[.004,.015,0,.18,.226]])
-  rod(trunk,skin,V(.13,.50,0),V(.21,.655,0),.086)
-  const collar=paint('#e7c5a1')
-  loft(trunk,collar,[[.13,.52,0,.111,.122],[.147,.558,0,.102,.111],[.151,.575,0,.091,.103]])
-  ellipsoid(trunk,skin,.212,.688,0,.115,.146,.109).rotation.z=-.24
-  ellipsoid(trunk,skin,.319,.674,0,.047,.036,.040)
-  for(const s of [-1,1]){
-    ellipsoid(trunk,skin,.201,.686,s*.104,.028,.043,.019)
-    ellipsoid(trunk,shoe,.292,.71,s*.061,.012,.009,.012)
-  }
-  ellipsoid(trunk,cap,.202,.783,0,.136,.096,.133)
-  ellipsoid(trunk,cap,.311,.765,0,.147,.019,.13).rotation.z=-.18
-  ellipsoid(trunk,polo,.203,.875,0,.019,.009,.019)
-  for(const s of [-1,1]) {
-    const shoulder=V(.111,.447,s*.195), elbow=V(.217,.237,s*.182), wrist=V(.365,.055,s*.042)
-    ellipsoid(trunk,polo,shoulder.x,shoulder.y,shoulder.z,.115,.114,.107)
-    rod(trunk,polo,shoulder,elbow,.113,.081)
-    rod(trunk,skin,elbow,wrist,.072,.047)
-    ellipsoid(trunk,skin,elbow.x,elbow.y,elbow.z,.071,.072,.071)
-    ellipsoid(trunk,s===1?cap:skin,wrist.x,wrist.y,wrist.z,.060,.071,.045)
-  }
-  rod(trunk,chrome,V(.35,.1,0),V(.99,-.94,.01),.012,.009)
-  rod(trunk,shoe,V(.35,.10,0),V(.45,-.07,0),.022)
-  ellipsoid(trunk,shoe,.99,-.947,.03,.081,.043,.079)
-  return {body,trunk}
-}
 function teePlaque(world,hole,height) {
   const group=new T.Group(), timber=paint('#645340'),brass=paint('#a38b56')
   const angle=Math.atan2(hole.pin.x-hole.tee.x,hole.tee.z-hole.pin.z)
@@ -199,17 +94,24 @@ export function createScene(canvas) {
   scene.background=new T.Color('#b7d4da')
   scene.fog=new T.FogExp2('#b7d0cc',.0013)
   let sky,disposed=false
-  new HDRLoader().load('/golf/links-sky.hdr', texture=>{
-    if (disposed) {texture.dispose();return}
-    sky=texture; texture.mapping=T.EquirectangularReflectionMapping
-    scene.background=texture; scene.backgroundIntensity=.69; scene.backgroundRotation.y=2.8
-  })
+  function loadLinksSky() {
+    new HDRLoader().load('/golf/links-sky.hdr', texture=>{
+      if (disposed) {texture.dispose();return}
+      sky=texture; texture.mapping=T.EquirectangularReflectionMapping
+      scene.background=texture; scene.backgroundIntensity=.69; scene.backgroundRotation.y=2.8
+    })
+  }
   const ambient=new T.HemisphereLight('#e6f0fe','#697663',1.36)
   const sun=new T.DirectionalLight('#fff0d4',1.82); sun.position.set(-90,125,45)
   scene.add(ambient,sun)
+  renderer.shadowMap.type=T.PCFShadowMap
+  sun.shadow.mapSize.set(2048,2048)
+  Object.assign(sun.shadow.camera,{left:-128,right:128,bottom:-85,top:85,near:1,far:420})
+  sun.shadow.bias=-.0002
+  scene.add(sun.target)
   const grass=new T.TextureLoader().load('/golf/grass.jpg')
   grass.wrapS=grass.wrapT=T.RepeatWrapping; grass.anisotropy=8
-  const treeMaterials = [47,81,116,207].map(seed=>new T.SpriteMaterial({map:cypressTexture(seed),alphaTest:.20,transparent:false}))
+  const treeMaterials = []
   const shade=canvasTexture(64,64,ctx=>{
     const g=ctx.createRadialGradient(32,32,0,32,32,32)
     g.addColorStop(0,'rgba(22,30,18,.62)');g.addColorStop(.5,'rgba(22,30,18,.4)');g.addColorStop(1,'rgba(22,30,18,0)')
@@ -221,7 +123,8 @@ export function createScene(canvas) {
     mesh.rotation.x=-Math.PI/2
     return mesh
   }
-  const golfer=createGolfer(scene)
+  const golfer=createGolfer(scene,softShadow)
+  golfer.body.traverse(o=>{if(o.isMesh && o.material!==shadowMat)o.castShadow=true})
   const ballMap=canvasTexture(256,128,ctx=>{
     ctx.fillStyle='#fffcf3';ctx.fillRect(0,0,256,128)
     for(let j=0;j<13;j++) for(let i=0;i<27;i++){
@@ -238,11 +141,13 @@ export function createScene(canvas) {
     const dot=addMesh(aimDots,new T.CircleGeometry(.045+i*.011,14),dotMat,0,0,-1.45-i*.85)
     dot.rotation.x=-Math.PI/2
   }
-  let world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, strikeTime=0, snap=true
+  let bay, tee, renderShot, cove, pinGroup, world=null, height=()=>0, flag, ocean, flyoverPath, previousTime, previousMode, addressView=0, snap=true
   const desired=V(0,0,0), look=V(0,0,0), focus=V(0,0,0)
   const coursePoint = V(0, 0, 0), courseDirection = V(0, 0, 0)
   function clearWorld() {
     if(!world)return
+    cove?.dispose()
+    cove=null
     const geometries=new Set(), materials=new Set()
     world.traverse(obj=>{
       if(obj.geometry)geometries.add(obj.geometry)
@@ -254,48 +159,53 @@ export function createScene(canvas) {
   }
   function setHole(hole) {
     clearWorld(); world=new T.Group();scene.add(world);snap=true
-    previousMode=undefined
+    previousMode=undefined;addressView=0
+    const terrain = createTerrain(hole)
+    height = terrain.height
+    tee = hole.tee
+    bay = isNarrows(hole)
+    renderShot = shotEffects(world, height)
+    const feature=isCoastal(hole)
+    renderer.shadowMap.enabled=sun.castShadow=feature
+    sun.target.position.set(0,0,bay?-190:feature?-90:0)
+    const extent=bay?238:128
+    Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent*.74,bottom:-extent*.74,far:bay?680:420})
+    sun.shadow.camera.updateProjectionMatrix()
+    if(feature) {
+      sun.position.set(170,61,bay?-275:-175)
+      sun.color.set('#ffdda4')
+      sun.intensity=3.3
+      scene.fog.density=.00096
+      cove=buildCove(world,hole,terrain,grass)
+    } else {
+      sun.position.set(-90,125,45)
+      sun.color.set('#fff0d4')
+      sun.intensity=1.82
+      scene.fog.density=.0013
+      buildLinks(hole,terrain)
+    }
+    ballMesh.visible=true
+    ballMesh.material.emissive.set('#000000')
+    ballShadow.scale.setScalar(1)
+    addMarkers(hole)
+  }
+  function buildLinks(hole,terrain) {
+    if (!treeMaterials.length) {
+      loadLinksSky()
+      for(const seed of [47,81,116,207])
+        treeMaterials.push(new T.SpriteMaterial({map:cypressTexture(seed),alphaTest:.20,transparent:false}))
+    }
     const {tee,pin}=hole
     const path=[tee,...(hole.fairway||[]),pin]
     const cameraPath = path
       .map(({ x, z }) => V(x, 0, z))
       .filter((point, i, points) => !i || point.distanceToSquared(points[i - 1]) > 0)
     flyoverPath = new T.CatmullRomCurve3(cameraPath)
-    const bounds=[...path,...(hole.water||[]),...(hole.bunkers||[]),...(hole.trees||[])]
-    const xmin=Math.min(-222,...bounds.map(p=>p.x-225)), xmax=Math.max(222,...bounds.map(p=>p.x+165))
+    const bounds=[...path,...hole.water,...hole.bunkers,...hole.trees,...(hole.terrain ?? [])]
+    const xmin=Math.min(-222,...bounds.map(p=>p.x-(p.rx||0)-135)), xmax=Math.max(222,...bounds.map(p=>p.x+(p.rx||0)+135))
     const zmin=Math.min(...bounds.map(p=>p.z-(p.rz||0)))-175,zmax=Math.max(88,...bounds.map(p=>p.z+100))
     const r=random(331+Math.floor(Math.abs(pin.z)*11+Math.abs(pin.x)*7))
-    const centerAt=z=>{
-      let best=Infinity, result=tee.x
-      for(let i=1;i<path.length;i++) {
-        const a=path[i-1],b=path[i], t=clamp((z-a.z)/(b.z-a.z || 1),0,1)
-        const d=Math.abs(z-a.z-(b.z-a.z)*t)
-        if(d<best){best=d;result=a.x+(b.x-a.x)*t}
-      }
-      return result
-    }
-    const { shoreAt,landEnd } = coastline(hole)
-    const landEdge=(x,z)=>Math.min(shoreAt(z)-x,z-landEnd(x))
-    const contours=(x,z)=>{
-      const edge=landEdge(x,z)
-      if(edge<0)return -7.0+Math.max(-2,edge)*.35
-      const clear=clamp((polylineDistance({x,z},path)-21)/29,0,1)
-      const dune = x>centerAt(z) ? .34 : 1
-      const teeBluff=7.8*Math.exp(-((Math.hypot(x-tee.x,z-tee.z)/43)**2))
-      const fairwayRoll=1.3+1.1*Math.sin(z*.037+x*.025)+.75*Math.cos(z*.021-x*.049)
-      return (teeBluff+fairwayRoll+dune*clear*(3.4+2.4*Math.sin(x*.061+z*.052)+1.4*Math.sin(z*.081-x*.037))) * clamp(edge/5,0,1)
-    }
-    const ponds=hole.water.map(p=>({...p,level:contours(p.x,p.z)-.3}))
-    const teeLevel=contours(tee.x,tee.z),greenLevel=contours(pin.x,pin.z)
-    height=(x,z)=>{
-      let y=contours(x,z)
-      for(const pond of ponds){
-        const margin=(Math.hypot((x-pond.x)/pond.rx,(z-pond.z)/pond.rz)-1)*Math.min(pond.rx,pond.rz)
-        y=T.MathUtils.lerp(pond.level-.08,y,T.MathUtils.smoothstep(margin,.15,3))
-      }
-      y=T.MathUtils.lerp(teeLevel,y,T.MathUtils.smoothstep(Math.hypot(x-tee.x,z-tee.z),6.5,12))
-      return T.MathUtils.lerp(greenLevel,y,T.MathUtils.smoothstep(Math.hypot(x-pin.x,z-pin.z),15,21))
-    }
+    const { edge: { shoreAt, landEnd }, landEdge, centerAt, fairwayDistance, ponds } = terrain
     const texw=1536,texh=Math.min(3072,Math.max(1024,Math.round(texw*(zmax-zmin)/(xmax-xmin))))
     const map=canvasTexture(texw,texh,ctx=>{
       ctx.scale(texw/(xmax-xmin),texh/(zmax-zmin));ctx.translate(-xmin,-zmin)
@@ -335,14 +245,18 @@ export function createScene(canvas) {
     const terrainMat=new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide})
     terrainMat.onBeforeCompile=shader=>{
       shader.uniforms.detail={value:grass}
-      shader.vertexShader='varying vec3 terrainPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nterrainPoint=position;')
-      shader.fragmentShader='uniform sampler2D detail;varying vec3 terrainPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      const terrainVaryings = 'varying vec3 terrainPoint;varying float terrainUp;\n'
+      shader.vertexShader=terrainVaryings+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nterrainPoint=position;terrainUp=abs(normal.y);')
+      shader.fragmentShader='uniform sampler2D detail;'+terrainVaryings+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
         float micro=dot(texture2D(detail,terrainPoint.xz*.23).rgb,vec3(.29,.59,.12));
         float broad=dot(texture2D(detail,terrainPoint.xz*.019).rgb,vec3(.29,.59,.12));
         float blades=fract(sin(dot(floor(terrainPoint.xz*360.),vec2(12.9898,78.233)))*43758.5453);
-        diffuseColor.rgb*=.32+micro*1.50+broad*.37+(blades-.5)*.12*exp(-.23*length(cameraPosition-terrainPoint));`)
+        diffuseColor.rgb*=.32+micro*1.50+broad*.37+(blades-.5)*.12*exp(-.23*length(cameraPosition-terrainPoint));
+        float rock=smoothstep(.20,.54,1.-terrainUp);
+        float bands=.91+.09*sin(terrainPoint.y*1.5+terrainPoint.x*.06);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.24,.17)*bands*(.72+micro*.65),rock*.86);`)
     }
-    const nx=124,nz=Math.ceil((zmax-zmin)/3),points=[],uvs=[],idx=[]
+    const nx=Math.ceil((xmax-xmin)/2.75),nz=Math.ceil((zmax-zmin)/2.75),points=[],uvs=[],idx=[]
     for(let j=0;j<=nz;j++) for(let i=0;i<=nx;i++){
       const x=xmin+i/nx*(xmax-xmin),z=zmin+j/nz*(zmax-zmin)
       points.push(x,height(x,z),z);uvs.push(i/nx,1-j/nz)
@@ -364,7 +278,21 @@ export function createScene(canvas) {
         }`
     })
     ocean=waterMat
-    const sea=addMesh(world,new T.PlaneGeometry(5400,5400),waterMat,0,-4.6,0);sea.rotation.x=-Math.PI/2
+    // Keep the ocean outside the shoreline so inland valleys can drop below sea level.
+    function seaStrip(start, end, pair) {
+      const points = [], indices = []
+      const count = Math.ceil((end - start) / 2)
+      for (let i = -1; i <= count + 1; i++) {
+        const along = i < 0 ? -2700 : i > count ? 2700 : start + (end - start) * i / count
+        const [a, b] = pair(along)
+        const base = points.length / 3
+        points.push(a[0], SEA_LEVEL, a[1], b[0], SEA_LEVEL, b[1])
+        if (base) indices.push(base - 2, base - 1, base, base, base - 1, base + 1)
+      }
+      addMesh(world, geometry(points, indices), waterMat)
+    }
+    seaStrip(xmin, xmax, (x) => [[x, -2700], [x, landEnd(x) + 0.15]])
+    seaStrip(zmin, zmax, (z) => [[2700, z], [shoreAt(z) - 0.15, z]])
     for(const w of ponds){
       const pond=addMesh(world,new T.CircleGeometry(1,64),waterMat,w.x,w.level+.02,w.z)
       pond.rotation.x=-Math.PI/2;pond.scale.set(w.rx,w.rz,1)
@@ -409,15 +337,16 @@ export function createScene(canvas) {
       sprite.center.set(.5,0);sprite.scale.set(size*1.17,size,1);sprite.position.set(x,y-.12,z);world.add(sprite)
       softShadow(world,x+size*.18,y+.045,z,size*.95,size*.49)
     }
+    const inPond = (x, z) => ponds.some((pond) => inside({ x, z }, pond))
     ;(hole.trees||[]).forEach((p,i)=>tree(p.x,p.z,10+r()*5,i%4))
     for(let i=0;i<90;i++){
       const z=zmin+r()*(zmax-zmin),x=centerAt(z)-(34+r()*99)
-      if(landEdge(x,z)>6 && polylineDistance({x,z},path)>26)tree(x,z,9+r()*11,i%4)
+      if(landEdge(x,z)>6 && fairwayDistance(x,z)>26 && !inPond(x,z))tree(x,z,9+r()*11,i%4)
     }
     const blades=[],bladeColors=[],bladeIndices=[]
     for(let n=0;n<7800;n++){
       const z=pin.z-45+r()*(Math.abs(pin.z-tee.z)+76),x=centerAt(z)+(r()-.5)*140
-      if(landEdge(x,z)<1 || polylineDistance({x,z},path)<21)continue
+      if(landEdge(x,z)<1 || fairwayDistance(x,z)<21 || inPond(x,z))continue
       const y=height(x,z)-.08
       for(let b=0;b<7;b++){
         const bx=x+(r()-.5)*.6,bz=z+(r()-.5)*.6,h=.27+r()*.54, idx=blades.length/3
@@ -427,8 +356,11 @@ export function createScene(canvas) {
       }
     }
     addMesh(world,geometry(blades,bladeIndices,bladeColors),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+  }
+  function addMarkers(hole) {
+    const {tee,pin}=hole
     // Lacquered tee blocks and a striped flagstick frame each end of the hole.
-    teePlaque(world,hole,height)
+    if(!cove)teePlaque(world,hole,height)
     const cream=paint('#fff4dd'), orange=paint('#c46838')
     for(const s of [-1,1]){
       const x=tee.x+s*3.45,z=tee.z+.12,y=height(x,z)
@@ -439,13 +371,37 @@ export function createScene(canvas) {
     const py=height(pin.x,pin.z)
     const cup=addMesh(world,new T.CircleGeometry(.28,32),new T.MeshBasicMaterial({color:'#243123'}),pin.x,py+.032,pin.z)
     cup.rotation.x=-Math.PI/2
-    for(let i=0;i<6;i++)rod(world,i%2?cream:orange,V(pin.x,py+i*.52,pin.z),V(pin.x,py+(i+1)*.52,pin.z),.039)
-    flag=addMesh(world,new T.PlaneGeometry(1.42,.82,12,4),new T.MeshStandardMaterial({color:'#ef633f',side:T.DoubleSide,roughness:.95}),pin.x,py+3.13,pin.z)
+    pinGroup=new T.Group()
+    pinGroup.position.set(pin.x,py,pin.z)
+    world.add(pinGroup)
+    for(let i=0;i<6;i++) {
+      rod(pinGroup,i%2?cream:orange,V(0,i*.52,0),V(0,(i+1)*.52,0),cove ? .059 : .039).castShadow=!!cove
+    }
+    flag=addMesh(pinGroup,new T.PlaneGeometry(1.42,.82,12,4),new T.MeshStandardMaterial({color:'#ef633f',side:T.DoubleSide,roughness:.95}),0,3.13,0)
     flag.geometry.translate(.71,-.41,0)
+    if(cove) {
+      flag.castShadow=true
+      flag.material.dispose()
+      const cloth=canvasTexture(256,144,ctx=>{
+        ctx.fillStyle='#ff371b'
+        ctx.fillRect(0,0,256,144)
+        ctx.fillStyle='#fff7cd'
+        ctx.fillRect(9,0,12,144)
+        ctx.translate(136,72)
+        for(let i=0;i<4;i++) {
+          ctx.fillRect(-6,-36,12,72)
+          ctx.rotate(Math.PI/4)
+        }
+      })
+      flag.material=new T.MeshBasicMaterial({map:cloth,side:T.DoubleSide,toneMapped:false})
+      for(const mesh of world.children) {
+        if(mesh.geometry?.type==='CylinderGeometry')mesh.castShadow=true
+      }
+    }
   }
   function flyoverCamera(progress) {
     // Slow down over the green and frame the hazards from the side of the fairway.
-    const along = Math.sin(progress * Math.PI / 2)
+    const along = Math.sin(clamp(progress, 0, 1) * Math.PI / 2)
     const descent = T.MathUtils.smoothstep(along, 0.72, 1)
     flyoverPath.getPointAt(along, coursePoint)
     flyoverPath.getTangentAt(along, courseDirection)
@@ -454,10 +410,11 @@ export function createScene(canvas) {
     const behind = 21 - 4 * descent
     const x = coursePoint.x - courseDirection.x * behind - courseDirection.z * side
     const z = coursePoint.z - courseDirection.z * behind + courseDirection.x * side
-    desired.set(x, Math.max(height(x, z), height(coursePoint.x, coursePoint.z)) + 44 - 27 * descent, z)
+    const foreground = Math.max(height(x, z), height(coursePoint.x, coursePoint.z), height(look.x, look.z))
+    desired.set(x, foreground + 48 - 29 * descent, z)
     look.y = height(look.x, look.z) + 0.6
   }
-  function render(ball, aim, time, { mode, wind, flyover }) {
+  function render(ball, aim, time, { mode, wind, flyover, shot, fraction, club=2, swingState, elapsed=-1 }) {
     if(!world || !ball)return
     const width=canvas.clientWidth || 800,heightPx=canvas.clientHeight || 500
     if(canvas.width!==Math.floor(width*renderer.getPixelRatio()) || canvas.height!==Math.floor(heightPx*renderer.getPixelRatio()))renderer.setSize(width,heightPx,false)
@@ -465,42 +422,120 @@ export function createScene(canvas) {
     const dt=clamp(time-(previousTime??time),.001,.1)
     previousTime=time
     const dx=Math.sin(aim), dz=-Math.cos(aim), h=height(ball.x,ball.z)
-    const flight=mode==='flight', y=Math.max(0,ball.y||0)
+    const flight=mode==='flight', y=Math.max(0,(ball.y ?? h)-h)+(ball.hop||0)
     ballMesh.position.set(ball.x,h+y+.089,ball.z)
-    ballMesh.scale.setScalar(flight?Math.min(3,1+y*.085):1)
+    ballMesh.scale.setScalar(1)
     ballShadow.position.set(ball.x+.035,h+.048,ball.z+.02)
     ballShadow.visible=y<8
+    const origin=shot?.from ?? ball, bearing=shot?.address ?? aim
+    const ground=height(origin.x,origin.z)
+    const right=Math.cos(bearing), forward=Math.sin(bearing)
+    const playingClub=shot?.club ?? club
+    const putt=playingClub===5
+    if (shot?.air) ballMesh.position.y-=.09*(1-T.MathUtils.smoothstep(elapsed,0,200))
+    golfer.body.visible=!flight || putt || Math.hypot(origin.x-ball.x,origin.z-ball.z)<18
+    golferShadow.visible=golfer.body.visible
+    if(golfer.body.visible){
+      golfer.body.position.set(origin.x,ground,origin.z);golfer.body.rotation.y=-bearing
+      golfer.update(time,dt,playingClub,swingState,shot,elapsed,(x,z)=>
+        clamp(height(origin.x+right*x-forward*z,origin.z+forward*x+right*z)-ground,-.65,.65))
+      golferShadow.position.set(origin.x-right*.9,ground+.045,origin.z-forward*.9)
+      golferShadow.rotation.z=bearing-.25
+    }
     if(!flight) {
-      golfer.body.position.set(ball.x,h,ball.z);golfer.body.rotation.y=-aim
-      golferShadow.position.set(ball.x-Math.cos(aim)*.7,h+.045,ball.z-Math.sin(aim)*.7)
-      golferShadow.rotation.z=aim-.25
       aimDots.position.set(ball.x,h+.05,ball.z);aimDots.rotation.y=-aim
-    } else if(previousMode!=='flight')strikeTime=time
-    const swing=flight?clamp((time-strikeTime)*3.7,0,1):0
-    golfer.trunk.rotation.y=-swing*1.65
-    golfer.trunk.rotation.z=swing*.36
-    golfer.body.visible=!flight || time-strikeTime<.85
-    golferShadow.visible=golfer.body.visible;aimDots.visible=mode==='aim'
-    const dist=flight?8+Math.min(y*.31,9):6.5
-    desired.set(ball.x-dx*dist, h+(flight?4.1+y*.82:2.25),ball.z-dz*dist)
-    look.set(ball.x+dx*(flight?7:4),h+(flight?y*.73:.32),ball.z+dz*(flight?7:4))
-    if (mode === 'flyover') flyoverCamera(flyover)
-    if(snap || mode==='flyover' || previousMode==='flyover'){camera.position.copy(desired);focus.copy(look);snap=false}
-    else{camera.position.lerp(desired,1-Math.exp(-dt*(flight?4:7)));focus.lerp(look,1-Math.exp(-dt*7))}
+      for (const dot of aimDots.children) {
+        const distance = -dot.position.z
+        dot.position.y = height(ball.x + dx * distance, ball.z + dz * distance) - h
+      }
+    }
+    aimDots.visible=mode==='aim' && !swingState
+    let fov = 51
+    if (!cove && mode === 'flyover') flyoverCamera(flyover)
+    else fov = courseCamera(desired, look, camera.aspect, height, ball, aim, mode, flyover, shot, tee,bay)
+    if (cove) {
+      golferShadow.visible=false
+      ballShadow.visible=h>0 && y<16
+      ballShadow.scale.setScalar(1+Math.min(y,6)*.28)
+    }
+    ballMesh.material.emissive.set(flight ? '#ffffff' : cove ? '#777777' : '#000000')
+    // Arc to a three-quarter view with the takeaway, then let the
+    // ball pull the eye back on line. Keep a long putt in one frame.
+    const smooth=T.MathUtils.smoothstep
+    if(!flight) {
+      const pose=mode==='aim' && (swingState || putt) ? 1 : 0
+      addressView=snap ? pose : T.MathUtils.damp(addressView,pose,5.6,dt)
+    }
+    let view=shot?.reaction ? 1 : addressView
+    if(flight) {
+      const traveled=Math.hypot(ball.x-origin.x,ball.z-origin.z)
+      if(!putt){
+        const rise=Math.max(0,ballMesh.position.y-ground)
+        view*=1-smooth(Math.max(traveled,rise*1.27),2.19,7.2)
+      }
+      else if(!shot.reaction)view*=1-smooth(traveled,3,16)
+    }
+    if(view>.001 && mode!=='flyover'){
+      const portrait=1-smooth(camera.aspect,.5,1.35)
+      const angle=(putt?.4:.55)*(1-portrait*.68)
+      const back=(putt?4.9:5.55)+portrait*1.8
+      const side=back*Math.sin(angle), depth=back*Math.cos(angle)
+      const x=origin.x+right*side-forward*depth, z=origin.z+forward*side+right*depth
+      const lift=putt?2.24:1.79
+      const liftGaze=flight && !putt ? .48*smooth(ballMesh.position.y-ground,1.25,3.6) : 0
+      const targetY=(putt?1.06:1.02)-.23*(1-smooth(heightPx,440,675))+liftGaze
+      const cameraY=Math.max(ground+lift,height(x,z)+1.15)
+      desired.lerp(V(x,cameraY,z),view)
+      look.lerp(V(origin.x,ground+targetY,origin.z),view)
+      fov=T.MathUtils.lerp(fov,(putt?43:39)+portrait*8,view)
+    }
+    const cut=snap || mode==='flyover' || previousMode==='flyover' || flight ||
+      (previousMode==='flight' && camera.position.distanceTo(desired)>16)
+    if(cut){camera.position.copy(desired);focus.copy(look);snap=false}
+    else{camera.position.lerp(desired,1-Math.exp(-dt*9));focus.lerp(look,1-Math.exp(-dt*9))}
+    if (!cut) fov=T.MathUtils.lerp(camera.fov,fov,1-Math.exp(-dt*9))
+    if (Math.abs(camera.fov-fov)>.01) {camera.fov=fov; camera.updateProjectionMatrix()}
     camera.lookAt(focus)
+    ballMesh.visible=true
+    if(cove) {
+      const far=T.MathUtils.smoothstep(camera.position.distanceTo(pinGroup.position),25,150)
+      pinGroup.scale.setScalar(1.04+far*1.33)
+      flag.scale.set(1.15+far*.18,1,1.4)
+      cove.update(time,wind,camera,ballMesh.position)
+    }
+    if (flight) {
+      const unitsPerPixel = 2 * camera.position.distanceTo(ballMesh.position) * Math.tan(camera.fov*Math.PI/360) / heightPx
+      ballMesh.scale.setScalar(Math.max(1, unitsPerPixel * 6 / .082))
+    }
+    renderShot(camera, ballMesh, shot, fraction)
+    if(shot?.reaction?.sunk) {
+      const drop=smooth(elapsed-shot.reaction.at,-45,90)
+      ballMesh.position.y-=drop*.21
+      ballShadow.visible=drop===0
+      ballMesh.visible=drop<1
+    }
     flag.rotation.y = Math.PI / 2 - wind.heading
+    if(cove) {
+      // With the wind directly up or down the line, the billow of the
+      // cloth still needs to show against the trees.
+      flag.rotation.y+=.15*Math.sin(time*2.4)*Math.cos(wind.heading)
+    }
     const verts=flag.geometry.attributes.position
     for (let i = 0; i < verts.count; i++) {
       const x = verts.getX(i)
-      verts.setZ(i, x * (0.035 + wind.mph * 0.009) * Math.sin(x * 5 - time * (2 + wind.mph * 0.36) + verts.getY(i) * 0.6))
+      if(cove) {
+        const row=Math.floor(i/13)
+        verts.setY(i, -row*.205+x*(.044*Math.sin(time*3.6-x*3.1)-.11*(1-wind.mph/18)))
+      }
+      verts.setZ(i, x * (0.035 + wind.mph * (cove ? .016 : .009)) * Math.sin(x * 5 - time * (2 + wind.mph * 0.36) + verts.getY(i) * 0.6))
     }
     verts.needsUpdate=true;flag.geometry.computeVertexNormals()
-    ocean.uniforms.t.value=time
+    if(!cove)ocean.uniforms.t.value=time
     renderer.render(scene,camera)
     previousMode=mode
   }
-  return {setHole,render,dispose(){
-    disposed=true;clearWorld();sky?.dispose();grass.dispose()
+  return {setHole,render,elevationAt:(p)=>height(p.x,p.z),dispose(){
+    disposed=true;sun.shadow.dispose();clearWorld();sky?.dispose();grass.dispose()
     treeMaterials.forEach(m=>{m.map.dispose();m.dispose()});shade.dispose()
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});ballMap.dispose();renderer.dispose()
   }}

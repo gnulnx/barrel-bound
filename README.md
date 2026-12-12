@@ -151,12 +151,18 @@ Use case: stylized-concept. Premium panoramic 2.6:1 wide landscape background pa
 
 ## Tideline Links
 
-The third cabinet is a 3D coastal golf game. Run `npm start`, open the printed arcade address, and choose **Tideline Links**. The included Coastal Six has two par threes, two par fours, and two par fives.
+The third cabinet is a 3D coastal golf game. Run `npm start`, open the printed arcade address, and choose **Tideline Links**. The Coastal Nine has three par threes, three par fours, and three par fives. Switchback Quarry offers a shortcut over a ridge, Needle Point drops from a bluff over water, and Breaker’s Stair climbs through several fairway levels.
 
-Choose **Fly over hole** to scout the fairway, hazards, and green. Let the flyover finish or press **Escape** to return to your ball. Each hole gets its own wind, shared by both LAN players. The arrow shows where the wind blows relative to your aim. Headwinds shorten airborne shots, tailwinds carry them farther, and crosswinds push them sideways.
+The default **Tideline Links** round opens with **Stormbreak Cove**, a 155-yard par 3. Finish the hole and choose **Next hole** for **The Narrows**, a 365-yard par 4. Take the broad inland fairway to the left or carry the inlet to the shelf right of the central sand. Either hole can also be played individually. The clubhouse scorecard previews holes 3–9, which are still in design. The original nine remain available separately as **Coastal Nine**.
+
+At Stormbreak Cove, the broad left shoulder catches shorter carries. The pin sits on a narrower shelf to the right. Watch the fescue and flag for wind before setting your line. The power tick accounts for elevation, so allow for wind yourself. The course builder opens a copy of the Coastal Nine when the showcase is selected.
+
+Choose **Fly over hole** to scout the fairway, hazards, and green. Let the flyover finish or press **Escape** to return to your ball. The HUD gives the elevation change to the pin. A ridge can stop a low shot, and slopes change how far the ball rolls. Each hole gets its own wind, shared by both LAN players. The arrow shows where the wind blows relative to your aim. Headwinds shorten airborne shots, tailwinds carry them farther, and crosswinds push them sideways.
+
+Use the corner brackets or **F** for full screen. **H** hides or restores the controls. The club menu shows carry distances. Aim with the brass arrows or **←** and **→**. The golfer takes a wider stance with the driver, shortens the swing with a wedge, and rocks the shoulders to putt. On birdie putts from five yards or farther, watch the golfer as the ball nears the cup.
 
 Choose a club and aim, then press **Space** or tap the swing button three times. Start the backswing, set power, and strike as the needle crosses the green line. The gold tick marks suggested power. Early strikes pull left and late strikes push right. Water or an out-of-bounds shot adds one penalty stroke and returns the ball to its previous lie. Each hole has a 12-stroke pickup limit.
 
 For LAN stroke play, the first player selects a course and **Two-player LAN**. Open the displayed invite on another device on the same network. Players alternate shots until both finish the hole. Player 1 advances the scorecard. The host provides the selected course to both devices, including custom designs.
 
-Open **Course builder** to edit a copy of the selected course or start a new one. Add up to 18 holes, set their pars, then click the plan to position tees, pins, fairway bends, ponds, bunkers, and trees. Save the course to this browser's clubhouse. Export and import JSON files to move designs between browsers or keep backups.
+Open **Course builder** to edit a copy of the selected course or start a new one. Add up to 18 holes and place tees, pins, fairway bends, ponds, bunkers, and trees. Select **Hill**, **Valley**, or **Undulations**, set the height or depth and brush dimensions in yards, then click the map. Overlap brushes to shape ridges, saddles, and basins. Use **Preview hole in 3D** to check the terrain before saving. Export and import JSON files to share designs or keep backups.

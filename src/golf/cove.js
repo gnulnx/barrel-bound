@@ -1,0 +1,168 @@
+import { isNarrows, narrowsShore, narrowsCuts } from './narrows.js'
+// Stormbreak is measured in yards, with mean high water at zero. The coast is
+// surveyed south to north. Each pair is [distance north of the tee, easting].
+export const coveShore = [
+  [-96, 76],
+  [-44, 53],
+  [-26, 27],
+  [-9, 22],
+  [1, 15],
+  [8, 13],
+  [9, 9],
+  [14, 7],
+  [16, 0],
+  [18, -2],
+  [19, -12],
+  [24, -16],
+  [28, -15],
+  [31, -7],
+  [37, -9],
+  [40, -13],
+  [45, -11],
+  [51, -8],
+  [54, -12],
+  [55, -22],
+  [57, -28],
+  [64, -47],
+  [70, -45],
+  [74, -53],
+  [82, -55],
+  [89, -58],
+  [93, -53],
+  [98, -54],
+  [104, -45],
+  [106, -33],
+  [110, -31],
+  [112, -24],
+  [119, -16],
+  [125, -17],
+  [130, -16],
+  [132, -8],
+  [136, -6],
+  [138, 2],
+  [142, 5],
+  [144, 9],
+  [151, 11],
+  [156, 10],
+  [162, 14],
+  [168, 12],
+  [174, 20],
+  [180, 22],
+  [185, 18],
+  [193, 17],
+  [200, 6],
+  [202, -8],
+  [210, -22],
+  [218, -48],
+  [222, -49],
+  [232, -82],
+  [238, -130],
+  [250, -235],
+]
+function coast(stations) {
+  const end = stations.at(-1)
+  return {
+    stations,
+    landEnd: () => -end[0],
+    shoreAt(z) {
+      let lo = 0,
+        hi = stations.length - 1
+      if (-z >= end[0]) return end[1]
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1
+        if (stations[mid][0] < -z) lo = mid
+        else hi = mid
+      }
+      const [a, x] = stations[lo],
+        [b, y] = stations[hi]
+      return x + ((y - x) * (-z - a)) / (b - a)
+    },
+  }
+}
+export const coveEdge = coast(coveShore),
+  narrowsEdge = coast(narrowsShore)
+export const isCoastal = (h) => isCove(h) || isNarrows(h)
+export const cutsFor = (h) => (isNarrows(h) ? narrowsCuts : { greenRadius, apronRadius })
+export const isCove = (h) => h.layout === 'stormbreak'
+export function greenRadius(x, z) {
+  const u = (x + 12) / 19
+  const waist = Math.exp(-((u - 0.13) ** 2) * 9)
+  return Math.hypot(u, (z + 153 + x * 0.24 + 1.7 * waist) / (13.5 - 3.1 * waist))
+}
+export const apronRadius = (x, z) => Math.hypot((x + 22) / 23, (z + 144 + (x + 20) * 0.47) / 23)
+export const teeRadius = (x, z) => Math.hypot(x / 5.9, z / 6.3)
+export const sandRadius = (x, z, b) =>
+  Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz + 0.6 * ((x - b.x) / b.rx) ** 2)
+
+const hill = (a, b) => Math.exp(-a * a - b * b)
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+function narrowsTerrain(hole) {
+  const { greenRadius, apronRadius } = narrowsCuts
+  const landEdge = (x, z) => Math.min(narrowsEdge.shoreAt(z) - x, z + 492)
+  function height(x, z) {
+    if (landEdge(x, z) < 0) return 0
+    const n = -z
+    const ridge = hill((x + 75) / 64, (n - 198) / 93)
+    const moor = hill((x + 137) / 47, (n - 180) / 158)
+    const knoll = hill((x + 46) / 38, (n - 333) / 42)
+    const cut = apronRadius(x, z)
+    const rough = ease((cut - 0.82) / 0.84)
+    const surface =
+      12 +
+      9 * ridge +
+      24 * moor +
+      13 * knoll +
+      7 * hill((x - 9) / 73, (n - 408) / 25) +
+      1.2 * Math.cos(n * 0.081 + x * 0.05) +
+      0.87 * Math.sin(x * 0.13 - n * 0.04) +
+      rough *
+        (1.55 * Math.sin(x * 0.16 + n * 0.09) +
+          1.2 * Math.cos(n * 0.27) +
+          0.5 * Math.sin(x * 0.29 - n * 0.21))
+    const bluff = 34 - 14 * ease((n - 4) / 23)
+    const blend = ease((Math.hypot(x, n * 0.54) - 8) / 31)
+    const outer = hill((x - 30) / 34, (n - 263) / 42)
+    const green = 14.2 + 0.036 * (n - 362) - 0.041 * (x - 44) + 0.67 * hill((x - 35) / 6, (n - 356) / 7)
+    let y = bluff + (surface - bluff) * blend + 5.7 * outer
+    y += (green - y) * (1 - ease((greenRadius(x, z) - 1) / 0.68))
+    for (const b of hole.bunkers) y -= 1.18 * (1 - ease((sandRadius(x, z, b) - 0.45) / 0.7))
+    return y
+  }
+  return { edge: narrowsEdge, landEdge, height, surface: height, ...narrowsCuts }
+}
+export function coveTerrain(hole) {
+  if (isNarrows(hole)) return narrowsTerrain(hole)
+  function landEdge(x, z) {
+    return Math.min(coveEdge.shoreAt(z) - x, z + 250)
+  }
+  function height(x, z) {
+    if (landEdge(x, z) < 0) return 0
+    const approach = z + 155
+    // Keep the cup on a distinct, gently pitched shelf. The high left
+    // shoulder feeds the ball down toward it, with a swale across the front.
+    const green =
+      10 -
+      0.051 * approach -
+      0.032 * x +
+      1.07 * hill((x + 19) / 8, (approach - 4) / 10) -
+      0.62 * hill((x + 6) / 10, (approach - 11) / 5)
+    const collar = Math.min(greenRadius(x, z), apronRadius(x, z))
+    const rough =
+      10 +
+      1.6 * Math.sin(0.14 * x + 0.03 * z) * Math.cos(0.15 * z) +
+      1.1 * Math.sin(0.29 * z + 0.12 * x) +
+      9 * hill((x + 66) / 27, (z + 164) / 44) +
+      11 * hill((x + 98) / 49, (z + 63) / 38) +
+      5 * hill((x + 12) / 31, (z + 191) / 22)
+    const tee = 14.8 - (14.8 - 40 / 3) * ease((-z - 5) / 11)
+    const teeBlend = ease((Math.hypot(x, z * 0.24) - 7.4) / 19)
+    const greenBlend = ease((collar - 1) / 0.62)
+    let y =
+      z > -60
+        ? tee + (rough - tee) * teeBlend - 2.6 * hill((x + 19) / 11, (z + 51) / 10) * ease((z + 60) / 7)
+        : green + (rough - green) * greenBlend
+    for (const b of hole.bunkers) y -= 0.82 * (1 - ease((sandRadius(x, z, b) - 0.5) / 0.6))
+    return y
+  }
+  return { edge: coveEdge, landEdge, height, surface: height, greenRadius, apronRadius }
+}

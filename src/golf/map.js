@@ -1,4 +1,5 @@
-import { coastline } from './course.js'
+import { isCoastal } from './cove.js'
+import { coastline, lie } from './course.js'
 
 // The editor and the player's yardage map use the same world-to-paper transform.
 export function drawMap(canvas, h, ball = null, full = false) {
@@ -12,6 +13,10 @@ export function drawMap(canvas, h, ball = null, full = false) {
     ...h.water,
     ...h.bunkers,
     ...h.trees,
+    ...(h.terrain ?? []).flatMap((p) => [
+      { x: p.x - p.rx, z: p.z - p.rz },
+      { x: p.x + p.rx, z: p.z + p.rz },
+    ]),
   ]
   const xs = points.map((p) => p.x),
     zs = points.map((p) => p.z)
@@ -60,23 +65,59 @@ export function drawMap(canvas, h, ball = null, full = false) {
     }
     c.stroke()
   }
-  c.lineWidth = 42 * scale
-  c.strokeStyle = '#779960'
-  c.lineCap = 'round'
-  c.lineJoin = 'round'
-  c.beginPath()
-  ;[h.tee, ...h.fairway, h.pin].forEach((p, i) =>
-    i ? c.lineTo(X(p), Z(p)) : c.moveTo(X(p), Z(p)),
-  )
-  c.stroke()
+  if (isCoastal(h)) {
+    // Sample actual playable contours, including the waist of the green.
+    const fills = { Fairway: '#779960', Green: '#c3de82', Bunker: '#e5c48b' }
+    for (let y = 0; y < k; y++) {
+      for (let x = 0; x < w; x++) {
+        const key = lie(h, { x: (x - ox) / scale, z: (y - oz) / scale }, edge)
+        if (!fills[key]) continue
+        c.fillStyle = fills[key]
+        c.fillRect(x, y, 1, 1)
+      }
+    }
+  } else {
+    c.lineWidth = 42 * scale
+    c.strokeStyle = '#779960'
+    c.lineCap = 'round'
+    c.lineJoin = 'round'
+    c.beginPath()
+    ;[h.tee, ...h.fairway, h.pin].forEach((p, i) =>
+      i ? c.lineTo(X(p), Z(p)) : c.moveTo(X(p), Z(p)),
+    )
+    c.stroke()
+  }
+  for (const p of h.terrain ?? []) {
+    const x = X(p), z = Z(p)
+    c.save()
+    c.strokeStyle = p.kind === 'valley' ? '#a5d8ee' : p.kind === 'rolls' ? '#fcda82' : '#fff0ba'
+    c.lineWidth = full ? 1.4 : 1.1
+    if (p.kind === 'valley') c.setLineDash([4, 3])
+    c.globalAlpha = full ? 0.8 : 0.55
+    for (const radius of full ? [1, 0.72, 0.43] : [1, 0.57]) {
+      c.beginPath()
+      c.ellipse(x, z, p.rx * scale * radius, p.rz * scale * radius, 0, 0, 2 * Math.PI)
+      c.stroke()
+    }
+    if (full) {
+      c.fillStyle = c.strokeStyle
+      c.font = 'bold 12px monospace'
+      c.textAlign = 'center'
+      const symbol = p.kind === 'valley' ? '−' : p.kind === 'rolls' ? '±' : '+'
+      c.fillText(symbol + p.height, x, z - 6)
+    }
+    c.restore()
+  }
   function oval(p, rx, rz, color) {
     c.fillStyle = color
     c.beginPath()
     c.ellipse(X(p), Z(p), rx * scale, rz * scale, 0, 0, Math.PI * 2)
     c.fill()
   }
-  for (const p of h.bunkers) oval(p, p.rx, p.rz, '#e5c48b')
-  oval(h.pin, 15, 15, '#b9cc80')
+  if (!isCoastal(h)) {
+    for (const p of h.bunkers) oval(p, p.rx, p.rz, '#e5c48b')
+    oval(h.pin, 15, 15, '#b9cc80')
+  }
   for (const p of h.water) oval(p, p.rx, p.rz, '#65a9ae')
   for (const p of h.trees) {
     oval(p, 4, 4, '#132f24')

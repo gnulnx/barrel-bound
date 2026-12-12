@@ -215,100 +215,11 @@ hr {
   height: 100%;
   display: block;
 }
-.holehud,
-.gameTop,
-#radar,
-.controls {
-  position: absolute;
-}
-.holehud,
-.controls {
-  background: #163a2eef;
-  color: #fff6da;
-  border-top: 3px solid var(--gold);
-  box-shadow: 0 4px 20px #10302332;
-}
-.holehud {
-  top: 18px;
-  left: 22px;
-  padding: 12px 20px;
-}
-.holehud small,
-.controls small {
-  color: #f3d58b;
-}
-.holehud h2 {
-  font-size: 30px;
-  margin: 3px 0 6px;
-}
-.holehud span {
-  font: 11px var(--mono);
-}
-.gameTop {
-  right: 22px;
-  top: 18px;
-}
-.gameTop button {
-  background: #f2eddfed;
-}
-#radar {
-  width: 100px;
-  height: 126px;
-  right: 22px;
-  top: 72px;
-  background: #143d30dc;
-  border: 1px solid #e0e1b66e;
-}
-.controls {
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(94%, 800px);
-  padding: 12px 18px;
-}
-.shot-info,
-.swingbar,
 .row,
 .edit-head {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-.shot-info {
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-bottom: 8px;
-}
-.shot-info span {
-  margin-left: auto;
-  font-size: 14px;
-}
-.swingbar {
-  align-items: flex-end;
-}
-.swingbar label {
-  color: #efedd7;
-  flex: 1;
-}
-.swingbar select,
-.swingbar button {
-  color: var(--ink);
-  height: 38px;
-}
-.swingbar .primary {
-  color: #1d3625;
-  background: #f3c867;
-  min-width: 96px;
-}
-.aimbuttons {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 4px;
-}
-.aimbuttons output {
-  text-align: center;
-  min-width: 34px;
 }
 dialog {
   width: min(450px, 92%);
@@ -389,6 +300,29 @@ th {
   background: var(--ink);
   color: var(--paper);
 }
+.terrain-brush {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.terrain-brush input {
+  width: 100%;
+}
+#holePreview {
+  width: min(960px, 94%);
+  max-height: 92svh;
+  padding: clamp(12px, 3vw, 24px);
+}
+#holePreview h2 {
+  margin: 0 0 12px;
+}
+#previewWorld {
+  display: block;
+  width: 100%;
+  height: min(60svh, 520px);
+  background: #b7d4da;
+}
 #editMsg,
 #message {
   font-size: 14px;
@@ -411,41 +345,6 @@ th {
   .arc {
     font-size: 14px;
   }
-  .swingbar {
-    flex-wrap: wrap;
-    gap: 6px 12px;
-  }
-  .swingbar label {
-    min-width: 39%;
-  }
-  .swingbar .primary {
-    flex: 1;
-  }
-  .controls {
-    bottom: 8px;
-  }
-  .holehud {
-    left: 8px;
-    top: 8px;
-    padding: 8px 12px;
-  }
-  .holehud h2 {
-    font-size: 22px;
-  }
-  .gameTop {
-    right: 8px;
-    top: 8px;
-  }
-  #radar {
-    right: 8px;
-    top: 58px;
-    width: 67px;
-    height: 85px;
-  }
-  .shot-info span {
-    width: 100%;
-    margin: 0;
-  }
   .mapboard {
     height: 48vh;
   }
@@ -465,31 +364,6 @@ th {
   max-height: 58svh;
   overflow: auto;
 }
-.wind {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 6px;
-  font: 10px var(--mono);
-  color: #f3d58b;
-}
-.wind i {
-  display: inline-block;
-  font:
-    20px/1 Barlow,
-    sans-serif;
-}
-#flyover {
-  margin-top: 8px;
-  padding: 5px 9px;
-  border-color: #f3d58b;
-  background: transparent;
-  color: #fff6da;
-}
-#flyover:hover:enabled {
-  background: #fff6da;
-  color: #163a2e;
-}
 #plan {
   width: min(100%, 55.72vh);
   height: auto;
@@ -504,39 +378,366 @@ th {
   }
 }
 
-.swing-meter {
-  flex: 1.65;
-  min-width: 156px;
-  color: #efedd7;
+/* Clear the lower frame while the camera crosses the inlet. */
+#game.tracking .controls,
+#game.scouting .controls,
+#game.tracking #radar,
+#game.tracking .holehud,
+#game.scouting #radar {
+  visibility: hidden;
 }
-.meter-label {
+#game.scouting .holehud {
+  padding: 10px 12px;
+}
+#game.scouting .holehud > :not(#flyover) {
+  display: none;
+}
+#game.scouting #flyover {
+  margin: 0;
+}
+
+.featured .cover {
+  min-width: 0;
+  background:
+    linear-gradient(0deg, #102e34a6, transparent 17%),
+    url('/art/stormbreak-cove.webp') center/cover;
+}
+.featured h1 {
+  font-size: min(7.35vw, 10.6vh, 118px);
+  letter-spacing: -.064em;
+}
+@media (max-width: 720px) {
+  .featured h1 {
+    font-size: min(13.5vw, 69px);
+    margin: 12px 0;
+  }
+  .featured .cover {
+    aspect-ratio: 1.5;
+    min-height: 0;
+    padding: 5vw;
+  }
+  .featured .plaque, .featured small {
+    font-size: 9px;
+  }
+  .featured .clubhouse {
+    min-width: 0;
+  }
+}
+
+/* Painted enamel and gilt rules, like the signs on the tee. */
+.round-expanded { overflow: hidden; }
+#game:is(.expanded, :fullscreen) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  z-index: 2;
+}
+#game {
+  --cream: #fff3d6;
+  --brass: #f3c778;
+  --rule: #f8cd805e;
+  --enamel: #102f2a;
+  --panel: linear-gradient(120deg, #184539fa, #102f2afb 62%, #113932fb);
+  color: var(--cream);
+}
+#game button {
+  appearance: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  touch-action: manipulation;
+}
+#game button:enabled:hover { color: var(--brass); }
+#game button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+#game svg { display: block; fill: currentColor; flex-shrink: 0; }
+#game small, .meter-label {
+  font: 600 11px/1.3 Barlow, sans-serif;
+  letter-spacing: .14em;
+  color: var(--brass);
+  text-transform: uppercase;
+}
+.holehud, .gameTop, #radar, .controls, #clubList {
+  position: absolute;
+  background: var(--panel);
+  border: 1px solid var(--brass);
+  box-shadow: 0 5px 18px #0e221f45, inset 0 0 0 3px var(--enamel), inset 0 0 0 4px var(--rule);
+}
+.holehud {
+  left: 20px;
+  top: 18px;
+  padding: 15px 20px 10px;
+}
+.holehud h2 {
+  font-size: 30px;
+  letter-spacing: -.03em;
+  margin: 3px 0 6px;
+}
+#holeStats, .wind { font: 11px var(--mono); }
+.wind {
   display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 12px;
-  white-space: nowrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  color: var(--brass);
 }
-.meter-label output { color: #fad486; font-variant-numeric: tabular-nums; }
+.wind i { font: 20px/1 Barlow, sans-serif; }
+#game #flyover {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 0 2px;
+  font-size: 16px;
+  border-top: 1px solid var(--rule);
+}
+#flyover svg { width: 24px; color: var(--brass); }
+#game.scouting #flyover { margin: 0; padding: 2px 6px; border: 0; }
+.gameTop {
+  right: 20px;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.gameTop button {
+  min-width: 40px;
+  height: 36px;
+  font-size: 16px;
+}
+#game #help { font: italic bold 21px Georgia, serif; }
+#game #exitGame { padding: 0 14px; }
+#game .gameTop button + button { border-left: 1px solid var(--rule); }
+#game #fullscreen svg { width: 20px; margin: auto; fill: none; }
+#fullscreen[aria-pressed="false"] path + path,
+#fullscreen[aria-pressed="true"] path:first-child { display: none; }
+#game #radar { width: 100px; height: 126px; right: 20px; top: 76px; padding: 4px; }
+.controls {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 880px);
+  padding: 12px 22px 16px;
+}
+.shot-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+}
+.shot-info > :empty { display: none; }
+#ownership { display: flex; align-items: center; gap: 9px; }
+#ownership::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(50% 0,58% 34%,86% 14%,66% 42%,100% 50%,66% 58%,86% 86%,58% 66%,50% 100%,42% 66%,14% 86%,34% 58%,0 50%,34% 42%,14% 14%,42% 34%);
+}
+#elevation, #lastShot { color: #e6d7ae; font-size: 14px; }
+#lastShot { margin-left: auto; }
+.swingbar {
+  display: grid;
+  grid-template-columns: 1.35fr 1.02fr 2.3fr 1.12fr;
+  align-items: center;
+  gap: 18px;
+}
+.bag { position: relative; }
+#club { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
+.club-art, .chevron, .aimbuttons svg { color: var(--brass); }
+.club-art { width: 46px; }
+.club-art > :is(g, #putter) { display: none; }
+[data-kind="wood"] #wood, [data-kind="iron"] #iron, [data-kind="putter"] #putter { display: block; }
+.chevron { width: 12px; margin-left: auto; }
+[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+#clubName, #angle { display: block; font: 24px/1.1 Georgia,serif; margin-top: 2px; }
+#clubRange { letter-spacing: .04em; margin-left: 4px; color: #eadfbc; }
+#clubList {
+  z-index: 1;
+  width: max(100%, 180px);
+  padding: 6px 13px;
+  left: -10px;
+  bottom: calc(100% + 8px);
+  max-height: 60svh;
+  overflow: auto;
+}
+#game #clubList button {
+  width: 100%;
+  height: 42px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 18px Georgia,serif;
+}
+#game #clubList button:last-child { border: 0; }
+#game #clubList button[aria-pressed="true"] { color: var(--brass); font-style: italic; }
+#clubList span { font: 12px var(--mono); }
+.aimbuttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-inline: 1px solid var(--rule);
+  text-align: center;
+}
+.aimbuttons button { height: 46px; flex: 1; min-width: 30px; }
+.aimbuttons svg { width: 22px; margin: auto; }
+#game button:hover:enabled .chevron,
+#game .aimbuttons button:hover:enabled svg { color: var(--cream); }
+.swing-meter { min-width: 0; }
+.meter-label { display: flex; justify-content: space-between; align-items: baseline; }
+.meter-label strong { font-weight: 600; color: var(--cream); }
+#powerVal { font-size: 13px; text-transform: none; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .meter-track {
   position: relative;
-  height: 13px;
-  margin: 5px 0 2px;
-  border: 1px solid #b6b3a066;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #9b6556, #514034 19%, #465a3d 20%, #697554 60%, #9b6556);
+  height: 15px;
+  margin: 6px 1px 4px;
+  border-block: 1px solid #dbcb94;
+  background:
+    repeating-linear-gradient(90deg, #0f312d 0 1px, transparent 1px 2.5%) 0 100% / 100% 42% no-repeat,
+    repeating-linear-gradient(90deg, #0f312d 0 1px, transparent 1px 10%),
+    linear-gradient(90deg, #c36b4a 0 15%, #cba664 15% 18%, #468373 18% 95%, #c36b4a 95%);
 }
-.meter-track i {
+.meter-track i { position: absolute; inset-block: -2px; transform: translateX(-50%); }
+.strike-zone { left: 20%; width: 6px; background: #adffab; box-shadow: 0 0 0 1px #1d443c; }
+#powerTarget { background: #ffd06a; width: 3px; }
+#powerTarget::before, #swingNeedle::before {
+  content: '';
   position: absolute;
-  top: -1px;
-  bottom: -1px;
+  top: -3px;
+  left: 50%;
   transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #ffd06a;
 }
-.strike-zone { left: 20%; width: 5px; background: #a4f18c; }
-#powerTarget { width: 2px; background: #ffc56a; }
-#swingNeedle { width: 3px; inset-block: -4px; background: white; box-shadow: 0 0 4px #162d24; }
-.swing-meter[data-phase='idle'] #swingNeedle { visibility: hidden; }
-.swing-meter[data-phase='strike'] #powerTarget { visibility: hidden; }
-#swingHint { font-size: 11px; color: #e4e5cc; }
-@media (max-width: 640px) {
-  .swing-meter { flex: 2; }
+#swingNeedle { width: 4px; inset-block: -4px; background: white; box-shadow: 0 0 3px #10362e; }
+#swingNeedle::before { border-top-color: white; }
+[data-phase='idle'] #swingNeedle, [data-phase='strike'] #powerTarget { visibility: hidden; }
+#swingHint { font-size: 13px; line-height: 1; display: block; color: #ece1c5; }
+#game #swing {
+  height: 50px;
+  background: linear-gradient(120deg, #ffdf91, #f4ba61);
+  color: #12372d;
+  outline: 1px solid #794422a6;
+  outline-offset: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: bold 17px Georgia,serif;
+  letter-spacing: -.04em;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
 }
+#swing svg { width: 26px; }
+#game #swing:hover:enabled, #game #swing:focus-visible { background: #ffedb5; outline: 2px solid #895b27; }
+#game #swing:active:enabled { background: #efa758; }
+@media (max-width: 900px) {
+  .controls { padding-inline: 15px; width: 97%; }
+  .swingbar { gap: 12px; grid-template-columns: 154px 116px 1fr 128px; }
+  .shot-info { gap: 10px; }
+  .club-art { width: 38px; }
+  #clubName, #angle { font-size: 21px; }
+  #game #swing { font-size: 16px; }
+}
+@media (max-width: 720px) {
+  .controls { bottom: 6px; padding-block: 9px 12px; }
+  .swingbar { grid-template-columns: 1.5fr 1fr; gap: 8px; }
+  .aimbuttons { border-right: 0; }
+  .aimbuttons button { height: 38px; }
+  #club { max-width: 190px; }
+  .shot-info { margin-bottom: 6px; padding-bottom: 5px; gap: 3px 10px; font-size: 15px; flex-wrap: wrap; }
+  #game #ownership { font-size: 10px; }
+  #lastShot { position: absolute; bottom: 100%; right: 0; padding: 4px 10px; background: var(--enamel); }
+  #elevation { font-size: 12px; }
+  #game .meter-label { letter-spacing: .04em; font-size: 10px; }
+  #powerVal { font-size: 12px; }
+  #game #swing { gap: 4px; }
+  #swing svg { width: 20px; }
+  .holehud { left: 8px; top: 8px; padding: 12px 14px; max-width: 56%; }
+  .holehud h2 { font-size: 21px; }
+  #game .holehud small { font-size: 9px; }
+  .wind, #holeStats { font-size: 10px; }
+  .gameTop { right: 8px; top: 8px; }
+  .gameTop button { min-width: 32px; height: 34px; font-size: 14px; }
+  #game #exitGame { padding: 0 7px; }
+  #game #radar { width: 68px; height: 88px; top: 60px; right: 8px; }
+}
+@media (max-width: 400px) {
+  #game #ownership { font-size: 0; gap: 0; }
+  #game #swing { font-size: 15px; }
+  #game #swing svg { display: none; }
+  .holehud { max-width: calc(100% - 174px); }
+  #game #club { gap: 5px; }
+}
+@media (max-height: 640px) and (min-width: 601px) {
+  .controls { bottom: 4px; padding-block: 9px; }
+  .shot-info { margin-bottom: 4px; padding-bottom: 3px; font-size: 14px; }
+  .holehud { left: 8px; top: 8px; padding: 10px 14px; }
+  .holehud h2 { font-size: 20px; }
+  #game #flyover { padding-block: 2px; margin-top: 4px; }
+  .gameTop { top: 8px; right: 8px; }
+  #game #radar { top: 62px; right: 8px; width: 70px; height: 88px; }
+}
+#game.clean-view > :not(#world) { visibility: hidden; }
+
+@media (max-height: 540px) {
+  body:has(#game:not([hidden])) header { display: none; }
+  #game { height: 100svh; min-height: 0; }
+  #game #radar { display: none; }
+  .controls { padding: 6px 12px 9px; bottom: 4px; }
+  .shot-info { font-size: 13px; padding-bottom: 3px; margin-bottom: 3px; }
+  .club-art { width: 30px; }
+  #clubName, #angle { font-size: 17px; }
+  #game #swing, .aimbuttons button { height: 39px; }
+  #swingHint { font-size: 11px; }
+  .meter-track { height: 10px; margin: 4px 0; }
+  #clubList { max-height: calc(100svh - 88px); }
+  #game #clubList button { height: 34px; }
+}
+@media (max-height: 540px) and (min-width: 530px) and (max-width: 720px) {
+  .swingbar { grid-template-columns: 1fr 96px 1.58fr 108px; }
+  #game #club { gap: 4px; }
+  .aimbuttons { border-right: 1px solid var(--rule); }
+  #game #swing svg, #game .club-art { display: none; }
+  #lastShot { position: static; margin-left: auto; padding: 0; font-size: 12px; }
+}
+@media (max-width: 355px) {
+  #game .club-art, #ownership::before { display: none; }
+  #game #swing { font-size: 14px; }
+  #game .meter-label, #powerVal { font-size: 10px; }
+  #swingHint { font-size: 11px; }
+  #game #exitGame { font-size: 12px; padding: 0 5px; }
+  .holehud { max-width: calc(100% - 153px); }
+}
+
+#routing {
+  margin: -16px 0 17px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #925524;
+  font-size: 15px;
+}
+#routing:hover { text-decoration: underline; }
+#routeCard {
+  width: min(850px, 96%);
+  max-height: 94svh;
+  border: 5px double var(--gold);
+  background: #fff7e2;
+  padding: clamp(12px, 3vw, 30px);
+}
+#routeCard h2 { font-style: italic; margin-bottom: 16px; }
+#routeCard table { font-size: clamp(13px, 1.7vw, 16px); }
+#routeCard :is(td,th) { padding: 7px 5px; }
+#routeCard tbody th { width: 25%; font-family: Georgia, serif; }
+#routeCard tbody tr:nth-child(-n+2) { background: #e2e7cc; }
+#routeCard :is(thead,tfoot) { background: var(--ink); color: #fff1cd; }
+#routeCard :is(td,th):is(:nth-child(2),:nth-child(3)) { text-align: center; font: .88em var(--mono); }
+#routeCard button { margin: 16px 0 0; }

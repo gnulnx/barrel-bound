@@ -1,0 +1,103 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { tideline, narrows, distance, bearing, lie, validCourse } from '../src/golf/course.js'
+import { createTerrain } from '../src/golf/terrain.js'
+import { newRound, nextHole, setupShot, takeShot } from '../src/golf/round.js'
+import { swingTiming } from '../src/golf/swing.js'
+import { courseCamera } from '../src/golf/camera.js'
+
+const course = JSON.parse(JSON.stringify(tideline))
+const wind = { mph: 10, heading: Math.PI / 2 }
+function play(round, degrees, ms) {
+  const hole = course.holes[round.hole]
+  const { ball } = round.players[0]
+  const { height } = createTerrain(hole)
+  const rise = height(hole.pin.x, hole.pin.z) - height(ball.x, ball.z)
+  const { club, aim } = setupShot(hole, ball, rise)
+  const { power } = swingTiming({ phase: 'power', start: 0 }, ms)
+  return takeShot(course, round, { aim: aim + (degrees * Math.PI) / 180, club, power, timing: 0 })
+}
+
+test('Tideline plays the two open holes in order, with both lines through to the cup', () => {
+  assert.ok(validCourse(course))
+  assert.deepEqual(
+    course.holes.map((h) => h.name),
+    ['Stormbreak Cove', 'The Narrows'],
+  )
+  for (const [angle, yards, iron, offset, approach, putt] of [
+    [-5, 103, 3, -3, 1080, 443],
+    [-28, 173, 2, -6, 1250, 517],
+  ]) {
+    const round = newRound(course)
+    round.wind = wind
+    play(round, -9, 1180)
+    play(round, 0, 894)
+    assert.equal(round.stage, 'card')
+    nextHole(course, round)
+    assert.equal(round.hole, 1)
+    round.wind = wind
+    const drive = play(round, angle, 1310)
+    assert.equal(drive.club, 0)
+    assert.equal(lie(narrows, drive.to), 'Fairway')
+    assert.equal(Math.round(distance(drive.to, narrows.pin)), yards)
+    const second = play(round, offset, approach)
+    assert.equal(second.club, iron)
+    assert.equal(lie(narrows, second.to), 'Green')
+    assert.equal(play(round, 0, putt).club, 5)
+    assert.deepEqual(round.players[0].scores, [2, 3])
+    nextHole(course, round)
+    assert.equal(round.stage, 'finished')
+  }
+})
+
+test('underhit drive clears the inland ridge but the same swing misses the outer shelf', () => {
+  for (const angle of [-28, -5]) {
+    const round = newRound(course)
+    round.hole = 1
+    round.wind = wind
+    const shot = play(round, angle, 1200)
+    if (angle === -28) assert.equal(lie(narrows, shot.to), 'Fairway')
+    else {
+      assert.ok(shot.water)
+      assert.equal(round.players[0].strokes, 2)
+      assert.deepEqual(round.players[0].ball, narrows.tee)
+    }
+  }
+})
+
+test('the scouting pass frames both fairways on either side of the sand cut', () => {
+  const { height } = createTerrain(narrows)
+  for (const aspect of [0.5, 1.6]) {
+    const camera = new PerspectiveCamera(45, aspect, 0.045, 3200)
+    const look = new Vector3()
+    for (const f of [0.38, 0.45, 0.5]) {
+      camera.fov = courseCamera(
+        camera.position,
+        look,
+        aspect,
+        height,
+        narrows.tee,
+        0,
+        'flyover',
+        f,
+        null,
+        narrows.tee,
+        true,
+      )
+      camera.lookAt(look)
+      camera.updateMatrixWorld()
+      camera.updateProjectionMatrix()
+      let previous = -1
+      for (const [x, z] of [
+        [-77, -238],
+        [-22, -244],
+        [24, -261],
+      ]) {
+        const p = new Vector3(x, height(x, z), z).project(camera)
+        assert.ok(previous < p.x && p.x < 1 && Math.abs(p.y) < 1 && p.z < 1)
+        previous = p.x
+      }
+    }
+  }
+})
