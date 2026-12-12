@@ -44,9 +44,7 @@ a {
 }
 .cab,
 small,
-.plaque,
 label,
-#details,
 .hint {
   font: 11px/1.5 var(--mono);
   letter-spacing: 0.09em;
@@ -135,66 +133,9 @@ hr {
 [hidden] {
   display: none !important;
 }
-#lobby {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 0.8fr);
-  margin: clamp(22px, 5vh, 70px) auto;
-  width: min(92%, 1380px);
-  min-height: min(75vh, 750px);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 32px #2b422912;
-}
-.cover {
-  position: relative;
-  background:
-    linear-gradient(105deg, #142c20a8, #0b291d18 68%),
-    url('/art/tideline-links.webp') center/cover;
-  color: #fff9df;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(22px, 4vw, 64px);
-}
-.covertext {
-  text-shadow: 0 2px 12px #11291a88;
-}
-.cover h1 {
-  font-size: clamp(70px, 9vw, 150px);
-  line-height: 0.81;
-  letter-spacing: -0.075em;
-  margin: 26px 0;
-}
-.cover h1 em {
-  color: #ffda88;
-}
-.plaque {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid #fff9;
-  padding-top: 10px;
-  text-shadow: 0 1px 5px #000;
-}
-.clubhouse {
-  padding: clamp(24px, 3.5vw, 58px);
-  align-self: center;
-}
-.clubhouse select,
-.clubhouse button,
 #save {
   display: block;
   width: 100%;
-}
-.clubhouse button {
-  margin-top: 9px;
-  text-align: left;
-  padding: 13px 16px;
-}
-.clubhouse label {
-  margin-bottom: 5px;
-}
-#details {
-  margin: 8px 0 26px;
-  letter-spacing: 0;
 }
 .hint {
   font:
@@ -329,18 +270,8 @@ th {
   min-height: 1em;
 }
 @media (max-width: 720px) {
-  #lobby,
   .edit-grid {
     grid-template-columns: 1fr;
-  }
-  .cover {
-    min-height: 280px;
-  }
-  .cover h1 {
-    font-size: 76px;
-  }
-  .clubhouse {
-    padding: 25px;
   }
   .arc {
     font-size: 14px;
@@ -393,34 +324,6 @@ th {
 }
 #game.scouting #flyover {
   margin: 0;
-}
-
-.featured .cover {
-  min-width: 0;
-  background:
-    linear-gradient(0deg, #102e34a6, transparent 17%),
-    url('/art/stormbreak-cove.webp') center/cover;
-}
-.featured h1 {
-  font-size: min(7.35vw, 10.6vh, 118px);
-  letter-spacing: -.064em;
-}
-@media (max-width: 720px) {
-  .featured h1 {
-    font-size: min(13.5vw, 69px);
-    margin: 12px 0;
-  }
-  .featured .cover {
-    aspect-ratio: 1.5;
-    min-height: 0;
-    padding: 5vw;
-  }
-  .featured .plaque, .featured small {
-    font-size: 9px;
-  }
-  .featured .clubhouse {
-    min-width: 0;
-  }
 }
 
 /* Painted enamel and gilt rules, like the signs on the tee. */
@@ -716,15 +619,6 @@ th {
   .holehud { max-width: calc(100% - 153px); }
 }
 
-#routing {
-  margin: -16px 0 17px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #925524;
-  font-size: 15px;
-}
-#routing:hover { text-decoration: underline; }
 #routeCard {
   width: min(850px, 96%);
   max-height: 94svh;

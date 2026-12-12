@@ -1,3 +1,4 @@
+import { clubhouse } from './clubhouse.js'
 import { roundDisplay, clubPicker } from './display.js'
 import { playbackFraction, CENTER, puttMeter, swingTiming, STRIKE_MS } from './swing.js'
 import { createScene, HOLE_FLYOVER_MS } from './scene.js'
@@ -20,8 +21,7 @@ import { PROTOCOL_VERSION } from '../protocol.js'
 
 const $ = (id) => document.getElementById(id),
   modal = $('modal')
-let courses = [],
-  course = tideline,
+let course = tideline,
   round,
   scene,
   screen = 'lobby',
@@ -102,46 +102,8 @@ function switchScreen(s) {
   screen = s
   for (const id of ['lobby', 'game', 'editor']) $(id).hidden = id !== s
 }
-function selectCourses(id = 'tideline') {
-  courses = [
-    { id: 'tideline', course: tideline },
-    ...tideline.holes.map(h => ({
-      id: h.layout,
-      course: { name: h.name + ' · Practice', holes: [h] },
-    })),
-    { id: 'stock', course: coastalNine }, ...library(),
-  ]
-  $('courses').replaceChildren(
-    ...courses.map((e) => new Option(e.course.name, e.id)),
-  )
-  $('courses').value = courses.some((e) => e.id === id) ? id : 'stock'
-  $('courses').onchange()
-}
-$('courses').onchange = () => {
-  course = courses.find((e) => e.id === $('courses').value).course
-  const featured = isCoastal(course.holes[0])
-  $('lobby').classList.toggle('featured', featured)
-  $('routing').hidden = !featured
-  let title = 'Tideline<br><em>Links</em>'
-  let hint = 'Lay out a hole, place hazards, and play your design.'
-  const count = course.holes.length
-  let details = count + (count === 1 ? ' hole' : ' holes') + '  ·  Par ' +
-    course.holes.reduce((a, h) => a + h.par, 0)
-  if (course === tideline) {
-    hint = 'Walk the full headland from Stormbreak Cove to Home Sound.'
-  } else if (featured && tideline.holes.includes(course.holes[0])) {
-    const h = course.holes[0], index = tideline.holes.indexOf(h)
-    const [first, last] = h.name.split(' ')
-    title = first + '<br><em>' + last + '</em>'
-    hint = document.querySelectorAll('#routeCard tbody tr')[index].lastElementChild.textContent
-    details = 'Hole 0' + (index + 1) + '  ·  ' + Math.round(distance(h.tee,h.pin)) + ' yd  ·  Par ' + h.par
-  }
-  document.querySelector('.cover h1').innerHTML = title
-  document.querySelector('.plaque span').textContent = featured ? 'TIDELINE LINKS   /   MAINE COAST' : 'COASTAL NINE'
-  document.querySelector('.clubhouse .hint').textContent = hint
-  $('details').textContent = details
-}
-selectCourses(new URLSearchParams(location.search).get('practice') || 'tideline')
+const menu = clubhouse(library, selection => { course = selection })
+menu.load('tideline', new URLSearchParams(location.search).get('practice'))
 $('routing').onclick = () => $('routeCard').showModal()
 function closeDialog() {
   if (modal.open) modal.close()
@@ -186,7 +148,7 @@ function leave(message = '') {
   loadedHole = -1
   closeDialog()
   switchScreen('lobby')
-  $('courses').onchange()
+  menu.restore()
   $('message').textContent = message
   if (location.search) history.replaceState(null, '', location.pathname)
 }
@@ -224,15 +186,16 @@ document.querySelector('header .arc').addEventListener('click', (event) => {
 })
 const openEditor = makeEditor(
   (id) => {
-    selectCourses(id)
+    menu.load(id)
     switchScreen('lobby')
     $('message').textContent = 'Course saved. Ready to tee off.'
   },
   () => switchScreen('lobby'),
 )
 $('builder').onclick = () => {
-  if (isCoastal(course.holes[0])) openEditor(coastalNine)
-  else openEditor(course, $('courses').value === 'stock' ? '' : $('courses').value)
+  const entry = menu.current()
+  if (entry.course === tideline) openEditor(coastalNine)
+  else openEditor(entry.course, entry.course === coastalNine ? '' : entry.id)
   switchScreen('editor')
 }
 function playingSurface() {
@@ -358,7 +321,9 @@ function refresh(reset = true) {
   readout()
   $('courseLabel').textContent = isCoastal(h) ? 'TIDELINE LINKS  /  MAINE' : course.name.toUpperCase()
   $('holeLabel').textContent = h.name
-  $('holeStats').textContent = course.holes.length === 1 && isCoastal(h) ? 'HOLE 0'+(tideline.holes.findIndex(p=>p.layout===h.layout)+1)+'  /  PRACTICE  ·  PAR '+h.par :
+  $('holeStats').textContent = course.holes.length === 1 && Number.isInteger(course.practice)
+    ? 'HOLE ' + String(course.practice).padStart(2,'0') + '  /  PRACTICE  ·  PAR ' + h.par
+    :
     'HOLE ' +
     String(round.hole + 1).padStart(2, '0') +
     ' / ' +
